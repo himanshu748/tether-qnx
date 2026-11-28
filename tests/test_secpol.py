@@ -1,3 +1,5 @@
+import pytest
+
 from tether.secpol import AbilityRule, AttachRule, ClassRule, parse
 
 SAMPLE = """
@@ -46,3 +48,16 @@ def test_abilities_merge_across_rules():
 def test_grouped_attach_expands():
     pol = parse("allow_attach app_t { /dev/a /dev/b } dev_t;")
     assert [(r.path, r.ftype) for r in pol.rules] == [("/dev/a", "dev_t"), ("/dev/b", "dev_t")]
+
+
+@pytest.mark.parametrize(
+    ("tail", "message"),
+    [
+        ("allow sensor_t logger_t:channel connect", "policy statement must end"),
+        ("allow sensor_t logger_t:channel { connect;", "unclosed brace"),
+        ("}", "unexpected closing brace"),
+    ],
+)
+def test_parse_rejects_incomplete_statements(tail, message):
+    with pytest.raises(ValueError, match=f"line 4: {message}"):
+        parse(f"type sensor_t, logger_t;\n# braces in comments are ignored: }}\n\n{tail}\n")

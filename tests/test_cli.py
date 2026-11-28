@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from tether.cli import main
 
 
@@ -28,3 +30,22 @@ def test_tighten_emits_type_only_policy_when_all_unused(tmp_path):
     assert main(args) == 0
     assert "type app_t;" in out.read_text() and "spawn" not in out.read_text()
     assert json.loads(js.read_text())["grants"] == []
+
+
+@pytest.mark.parametrize("truncated", ["observed", "unused"])
+def test_tighten_rejects_truncated_captures_before_writing(truncated, tmp_path, capsys):
+    obs, unused = tmp_path / "observed", tmp_path / "unused"
+    obs.write_text("type sensor_t, logger_t;\nallow sensor_t logger_t:channel connect;\n")
+    unused.write_text("# No unused grants\n")
+    bad_capture = tmp_path / truncated
+    bad_capture.write_text(bad_capture.read_text() + "allow_attach sensor_t /dev/sensor\n")
+    out, summary = tmp_path / "sensor.secpol", tmp_path / "summary.json"
+    out.write_text("previous complete policy")
+    args = ["tighten", str(obs), "--type", "sensor_t", "--unused", str(unused),
+            "-o", str(out), "--json", str(summary)]
+    assert main(args) == 1
+    assert out.read_text() == "previous complete policy"
+    assert not summary.exists()
+    result = capsys.readouterr()
+    assert result.out == ""
+    assert str(bad_capture) in result.err and "policy statement must end" in result.err

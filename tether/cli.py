@@ -7,7 +7,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from .secpol import parse
+from .secpol import Policy, parse
 from .tighten import denied, extract, grants, narrow
 
 ROOT_ABILITIES = [
@@ -19,9 +19,20 @@ ROOT_ABILITIES = [
 ]
 
 
+def _read_policy(path: str) -> Policy:
+    try:
+        return parse(Path(path).read_text())
+    except (OSError, ValueError) as error:
+        raise ValueError(f"{path}: {error}") from error
+
+
 def cmd_tighten(a: argparse.Namespace) -> int:
-    observed = parse(Path(a.observed).read_text())
-    unused = parse(Path(a.unused).read_text()) if a.unused else None
+    try:
+        observed = _read_policy(a.observed)
+        unused = _read_policy(a.unused) if a.unused else None
+    except ValueError as error:
+        print(f"Cannot read policy: {error}", file=sys.stderr)
+        return 1
     pol = extract(observed, a.type, unused)
     if not observed.rules_for(a.type):
         print(f"no rules observed for type {a.type}", file=sys.stderr)

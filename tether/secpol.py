@@ -70,10 +70,19 @@ class Policy:
 def _statements(text: str) -> list[str]:
     text = re.sub(r"#[^\n]*", "", text)
     stmts, buf, depth = [], [], 0
+    line = statement_line = 1
     for ch in text:
+        if ch == "\n":
+            line += 1
+        if not buf:
+            if ch.isspace():
+                continue
+            statement_line = line
         if ch == "{":
             depth += 1
         elif ch == "}":
+            if depth == 0:
+                raise ValueError(f"line {line}: unexpected closing brace")
             depth -= 1
         if ch == ";" and depth == 0:
             s = " ".join("".join(buf).split())
@@ -82,6 +91,10 @@ def _statements(text: str) -> list[str]:
             buf = []
         else:
             buf.append(ch)
+    if depth:
+        raise ValueError(f"line {statement_line}: unclosed brace in policy statement")
+    if buf:
+        raise ValueError(f"line {statement_line}: policy statement must end with ';'")
     return stmts
 
 

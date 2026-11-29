@@ -67,6 +67,24 @@ or newer.
 Open the [report](https://tether-qnx.vercel.app/report.html) and use
 the browser's **Save page as** command to keep the self-contained HTML offline.
 
+## Copy-ready correction for the public Devpost entry
+
+Replace the public entry's outdated statement that the archived logs do not
+contain workload exit statuses with this wording:
+
+> Tether derives a reviewable, per-process QNX 8.0 policy from an exercised
+> workload. The [archived report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html)
+> records one QNX SDP 8.0 x86-64 QEMU run of the telemetryd demo. It reports
+> exit code 0 for both the observed and enforced normal-workload runs, and the
+> same five normal-workload output lines in both logs. After the enforced
+> workload, a separate fixed check attempts to register a test resource
+> manager at /dev/tether-check; the report records the denial
+> “DENIED check /dev/tether-check: Operation not permitted.” This check is not
+> part of normal operation. These are archived results for this scripted
+> workload and this one fixed check—not a fresh rerun, evidence for untested
+> operating modes, or a general security guarantee. The repository also
+> includes a separate host-only synthetic policy example.
+
 ## Challenges
 
 - The parser has to preserve the parts of the emitted policy that remain
@@ -92,13 +110,28 @@ Multi-type policies and automated review of generated policy diffs.
 - Repository: https://github.com/himanshu748/tether-qnx
 - Rendered report: https://tether-qnx.vercel.app/report.html
 - Devpost project: https://devpost.com/software/tether-rnav8q (draft)
-- Video: captioned screen recording, awaiting approval before upload
+- Video: no public, playable video verified
 
-## Video chapters
+## Editor note: archive provenance and video availability
 
-| Time | Show |
-| --- | --- |
-| 0:00 | Tether and its QNX x86-64 demo service. |
-| 0:05 | `tether run`: observe, tighten, enforce, verify. |
-| 1:09 | Both workload exit codes, the generated grants and the refused check. |
-| 1:21 | The report compares both workload logs and shows the policy. |
+The immutable report linked above is the web/report.html blob at commit
+5312b72811a5682c724f868c0f8ee7e37e672067; its SHA-256 is
+f63def2398c8356ffc24176f4d5f436e677327c7f878d996ce0080f3dfe17b0f, the
+same hash as the report in current main. History shows the earlier report at
+ddee033 had missing workload exit statuses and an older check result. Commit 5312b72
+replaced it with the fixed /dev/tether-check check and the recorded observed
+and enforced exit codes of 0. The merged [PR #9](https://github.com/himanshu748/tether-qnx/pull/9)
+describes a fresh QNX 8.0/QEMU run and its QNX qcc build. The report embeds
+the resulting policy, logs, verdict, and exit codes, but no separate run.json
+or raw secpolgenerate captures are tracked; this correction does not
+independently reproduce that archived run.
+
+No accessible video file was found in the repository or local Tether-related
+artifacts, and the [public Devpost page](https://devpost.com/software/tether-rnav8q)
+says a new native video is unavailable. PR #9 notes that a captioned recording
+remained for private approval, but no playable asset or link was available to
+verify that it shows the normal workload. A private recording may exist; its
+contents are unverified. Do not use the former time-coded chapter list as
+evidence or claim that a video is attached. No footage was created for this
+correction. Add a video link only after a genuine recording is available and
+checked against the submission rules.

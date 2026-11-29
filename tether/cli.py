@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--type", required=True, help="security type to run it as")
     r.add_argument("--workload", required=True, help="script exercising normal behaviour")
     r.add_argument("--check", required=True,
-                   help="script asking for one fixed permission the workload never used")
+                   help="script requesting a fixed check that the app logs as DENIED check or ALLOWED check")
     r.add_argument("--image-dir", default="qnx-image", help="mkqnximage working directory")
     r.add_argument("--port", type=int, default=6022, help="host port forwarded to ssh")
     r.add_argument("--out", default="runs/latest", help="where to write policy and report")

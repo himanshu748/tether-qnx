@@ -1,7 +1,7 @@
 /* telemetryd: a small QNX service used to demonstrate least-privilege policies.
  *
  * It reads newline-terminated commands from a FIFO and answers them:
- *   READ <key>      -- read a value from its data directory
+ *   READ <key>      -- read serial or calibration from its data directory
  *   LOG <text>      -- append to its log
  *   CHECK           -- a fixed permission check: try to set up a test
  *                      resource manager at /dev/tether-check (a channel plus
@@ -35,6 +35,10 @@ static int append_log(const char *text) {
 }
 
 static int read_key(const char *key) {
+    if (strcmp(key, "serial") && strcmp(key, "calibration")) {
+        printf("ERR unknown telemetry key\n");
+        return -1;
+    }
     char path[1200], buf[256];
     snprintf(path, sizeof path, DATA_DIR "/%s", key);
     int fd = open(path, O_RDONLY);
@@ -53,15 +57,16 @@ static void check_permission(void) {
     static resmgr_io_funcs_t io;
     static iofunc_attr_t attr;
     dispatch_t *d = dispatch_create();
-    int id = -1, e = errno;
+    int id = -1, error = errno;
     if (d) {
         iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect, _RESMGR_IO_NFUNCS, &io);
         iofunc_attr_init(&attr, S_IFNAM | 0444, NULL, NULL);
         id = resmgr_attach(d, NULL, CHECK_PATH, _FTYPE_ANY, 0, &connect, &io, &attr);
-        e = errno;
+        error = errno;
     }
     if (id != -1) { resmgr_detach(d, id, 0); printf("ALLOWED check %s\n", CHECK_PATH); }
-    else printf("%s check %s: %s\n", e == EPERM ? "DENIED" : "ERR", CHECK_PATH, strerror(e));
+    else printf("%s check %s: %s\n", error == EPERM || error == EACCES ? "DENIED" : "ERR",
+                CHECK_PATH, strerror(error));
     if (d) dispatch_destroy(d);
 #else
     printf("ERR check %s: needs QNX\n", CHECK_PATH);

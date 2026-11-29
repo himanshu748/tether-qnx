@@ -63,8 +63,10 @@ tether tighten observed.secpol --type telemetry_t --unused unused.secpol \
 `tether run` exits 0 only when both workload scripts exit 0 and QNX refuses the
 check. Both workload exit codes and the recorded verification state are in
 `run.json`. Your app needs a workload script that drives its normal behaviour
-and a check script that asks for one fixed permission the workload never uses;
-anything the workload does not exercise is denied later, so make the workload complete.
+and a check script that asks for one fixed permission the workload never uses.
+The check script must exit 0 and the app must log one `DENIED check ...` line
+after the workload. The workload only covers what you exercise, so review the
+generated policy before adopting it.
 
 ## Layout
 

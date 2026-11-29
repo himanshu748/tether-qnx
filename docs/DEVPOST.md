@@ -20,7 +20,7 @@ observe ──► tighten ──► enforce ──► verify ──► report
 ```
 
 1. **Observe:** boots QNX 8.0 in QEMU with `--secpol=open` and runs your app under `secpolgenerate`, recording the abilities, channels and path attachments it really uses.
-2. **Tighten:** computes a least-privilege policy for that one type — everything unobserved is removed.
+2. **Tighten:** narrows the rules for the chosen process type, dropping unused grants and preserving the other types' rules for a bootable policy.
 3. **Enforce:** recompiles the policy (`secpolcompile`) and reboots QNX with `--secpol=secure`.
 4. **Verify** reruns the app's normal workload under the policy, then sends one
    fixed permission check the workload never used: setting up a test resource
@@ -49,6 +49,7 @@ toolchain.
 
 The report embeds the policy, grants, withheld entries, both output logs, both
 workload exit codes and the denial from one `tether run` on QNX 8.0 in QEMU.
+[Inspect the immutable report snapshot](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html).
 Host tests cover the parser, narrowing and verdict logic.
 
 The [offline policy diff](../README.md#try-the-policy-diff-offline) gives
@@ -70,7 +71,7 @@ the browser's **Save page as** command to keep the self-contained HTML offline.
 
 - The parser has to preserve the parts of the emitted policy that remain
   relevant to the narrowed application type.
-- Anything the workload doesn't exercise is denied later: designing workloads that cover legitimate behaviour is the real usability problem of least-privilege, and Tether surfaces it instead of hiding it.
+- A recorded workload is not a complete specification. Before adopting the generated policy, review its grants and test additional legitimate operating modes.
 
 ## Accomplishments
 
@@ -93,11 +94,11 @@ Multi-type policies and automated review of generated policy diffs.
 - Devpost project: https://devpost.com/software/tether-rnav8q (draft)
 - Video: captioned screen recording, awaiting approval before upload
 
-## Video shot list
+## Video chapters
 
 | Time | Show |
 | --- | --- |
-| 0:00–0:15 | Landing page: what Tether does. |
-| 0:15–1:30 | `tether run` on QNX 8.0 in QEMU: observe, tighten, enforce, verify. |
-| 1:30–1:50 | The generated policy and the refused check in the terminal. |
-| 1:50–2:30 | The report: grants, withheld abilities, both exit codes, the denial. |
+| 0:00 | Tether and its QNX x86-64 demo service. |
+| 0:05 | `tether run`: observe, tighten, enforce, verify. |
+| 1:09 | Both workload exit codes, the generated grants and the refused check. |
+| 1:21 | The report compares both workload logs and shows the policy. |

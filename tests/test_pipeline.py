@@ -1,4 +1,10 @@
-from tether.pipeline import check_refused
+from unittest.mock import Mock, call
+
+import pytest
+
+from tether.pipeline import AppSpec, check_refused, run
+from tether.qemu import Vm
+from tether.target import Target
 
 
 def test_check_refused_needs_a_denial_and_no_allowed_check():
@@ -13,7 +19,7 @@ def test_check_refused_needs_a_denial_and_no_allowed_check():
 
 def test_check_only_reads_new_output_after_the_workload(monkeypatch):
     from subprocess import CompletedProcess
-    from tether.pipeline import AppSpec, _exercise
+    from tether.pipeline import _exercise
 
     workload = "not permitted\nALLOWED check old-workload-text\n"
     check = "DENIED check /dev/tether-check: Operation not permitted\n"
@@ -36,3 +42,31 @@ def test_check_only_reads_new_output_after_the_workload(monkeypatch):
     assert (output, status, check_status) == (workload + check, 0, 0)
     assert check_output == check
     assert check_refused(check_output)[1] is True
+
+
+@pytest.mark.parametrize("phase", ["open", "secure"])
+@pytest.mark.parametrize("operation", ["boot", "exercise"])
+def test_run_stops_vm_on_failure(tmp_path, monkeypatch, phase, operation):
+    vm = Mock(spec=Vm)
+    target = Mock(spec=Target)
+    target.cat.return_value = "type telemetry_t; allow telemetry_t self:ability { pathspace };"
+    app = AppSpec("telemetryd", "telemetry_t", "workload.sh", "check.sh")
+    error = RuntimeError(f"{phase} {operation} failed")
+    monkeypatch.setattr("tether.pipeline._deploy", Mock())
+    exercise = Mock(return_value=("", 0, None, ""))
+    monkeypatch.setattr("tether.pipeline._exercise", exercise)
+    monkeypatch.setattr("tether.pipeline.compile_policy", Mock())
+    operation_mock = vm.boot if operation == "boot" else exercise
+    operation_mock.side_effect = (
+        [error] if phase == "open" else [operation_mock.return_value, error]
+    )
+
+    with pytest.raises(RuntimeError) as caught:
+        run(vm, target, app, [], tmp_path)
+
+    assert caught.value is error
+    expected = [call.build("open"), call.boot(target), call.stop()]
+    if phase == "secure":
+        expected += [call.build("secure", str(tmp_path / "system.secpol")), call.boot(target),
+                     call.stop()]
+    assert vm.mock_calls == expected

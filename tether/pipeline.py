@@ -67,12 +67,14 @@ def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Pat
 
     log("observe   building QNX image with secpolgenerate (--secpol=open)")
     vm.build("open")
-    vm.boot(t)
-    baseline, observed_exit, _, _ = _exercise(t, app, _deploy(t, app))
-    observed, unused = t.cat(POLICY_DEV), t.cat(UNUSED_DEV)
-    (out_dir / "observed.secpol").write_text(observed)
-    (out_dir / "observe-errors.txt").write_text(t.cat(ERRORS_DEV))
-    vm.stop()
+    try:
+        vm.boot(t)
+        baseline, observed_exit, _, _ = _exercise(t, app, _deploy(t, app))
+        observed, unused = t.cat(POLICY_DEV), t.cat(UNUSED_DEV)
+        (out_dir / "observed.secpol").write_text(observed)
+        (out_dir / "observe-errors.txt").write_text(t.cat(ERRORS_DEV))
+    finally:
+        vm.stop()
     if not parse(observed).rules_for(app.type_name):
         raise RuntimeError(f"secpolgenerate saw nothing for {app.type_name}")
 
@@ -88,10 +90,12 @@ def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Pat
 
     log("enforce   booting QNX with the policy enforced (--secpol=secure)")
     vm.build("secure", str(system))
-    vm.boot(t)
-    log("verify    rerunning workload, then the fixed permission check")
-    sandboxed, enforced_exit, check_exit, check_output = _exercise(t, app, _deploy(t, app), verify=True)
-    vm.stop()
+    try:
+        vm.boot(t)
+        log("verify    rerunning workload, then the fixed permission check")
+        sandboxed, enforced_exit, check_exit, check_output = _exercise(t, app, _deploy(t, app), verify=True)
+    finally:
+        vm.stop()
 
     denials, refused = check_refused(check_output)
     result = Run(app=Path(app.binary).name, type_name=app.type_name, policy=text,

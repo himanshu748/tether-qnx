@@ -58,15 +58,15 @@ footer{padding:12vh 24px 48px;color:var(--mute);font-size:14px;display:flex;just
     <div class="eyebrow">QNX OS 8.0 · Developer tooling</div>
     <h1>Give every QNX process <em>only what it uses.</em></h1>
     <p class="lede">Tether records the abilities, channels and paths a QNX workload uses, writes a reviewable policy, and checks the workload again on a secure boot.</p>
-    <div class="cta"><a class="btn p" href="report.html">Open the archived QNX report</a><a class="btn s" href="https://github.com/himanshu748/tether-qnx#try-the-policy-diff-offline">Try the offline policy diff</a></div>
+    <div class="cta"><a class="btn p" href="report.html">Open the QNX report</a><a class="btn s" href="https://github.com/himanshu748/tether-qnx#try-the-policy-diff-offline">Try the offline policy diff</a></div>
   </div>
-  <div class="term reveal"><div class="bar"><b></b><b></b><b></b></div><pre>Archived QNX 8.0 run
+  <div class="term reveal"><div class="bar"><b></b><b></b><b></b></div><pre>QNX 8.0 run in QEMU
 <span>Application</span>              telemetryd
 <span>Granted abilities</span>        3
 <span>Normal output lines</span>      5 present in both logs
-<span>Recorded denials</span>         1
-<span>Workload exit codes</span>       unavailable in this archive</pre></div>
-  <p class="sub">The archive shows historical QNX output. The offline policy diff runs on the host with synthetic inputs. <a href="https://github.com/himanshu748/tether-qnx/blob/ca7184824a91c21bbf17c8104f8cf6885289fb2f/web/report.html">Inspect the original report source</a>.</p>
+<span>Workload exit codes</span>      0 observed, 0 enforced
+<span>Permission check</span>         /dev/tether-check refused</pre></div>
+  <p class="sub">The report holds the output of a real QNX 8.0 run. The offline policy diff runs on the host with synthetic inputs.</p>
 
   <section class="reveal" id="how">
     <h2>Observe. Tighten. Enforce. Verify.</h2>
@@ -75,14 +75,14 @@ footer{padding:12vh 24px 48px;color:var(--mute);font-size:14px;display:flex;just
       <div class="step"><h3>Observe</h3><p>The app runs its normal workload under <code>secpolgenerate</code>.</p></div>
       <div class="step"><h3>Tighten</h3><p>Tether keeps one type's rules, drops what went unused and ranks each grant by risk.</p></div>
       <div class="step"><h3>Enforce</h3><p><code>secpolcompile</code> checks it, then QNX reboots with it enforced (<code>--secpol=secure</code>).</p></div>
-      <div class="step"><h3>Verify</h3><p>Compare the two workload results and inspect the recorded denials alongside the policy.</p></div>
+      <div class="step"><h3>Verify</h3><p>The workload runs again, then one fixed check asks for a permission it never used, and QNX refuses it.</p></div>
     </div>
   </section>
 
   <section class="reveal split">
     <div class="panel"><h3>Why it matters</h3><ul>
       <li>Hand-written QNX policies are slow to write and drift from the code.</li>
-      <li>Running as root hands an exploited bug the whole machine.</li>
+      <li>A process running as root holds every ability, whether it needs them or not.</li>
       <li>Tether turns one recorded run into a reviewable, diffable policy file.</li>
     </ul></div>
     <div class="panel"><h3>Try it on your machine</h3><pre>git clone https://github.com/himanshu748/tether-qnx

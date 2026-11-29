@@ -1,4 +1,4 @@
-"""The full loop on a real QNX 8.0 VM: observe, tighten, enforce, attack, report."""
+"""The full loop on a real QNX 8.0 VM: observe, tighten, enforce, verify, report."""
 from __future__ import annotations
 
 import time
@@ -19,14 +19,20 @@ class AppSpec:
     binary: str            # local path of the QNX binary to deploy
     type_name: str         # security type to run it as
     workload: str          # local script exercising normal behaviour
-    exploit: str           # local script delivering the attack
+    check: str             # local script asking for one fixed, unobserved permission
     args: str = ""
     settle: float = 2.0
 
 
+def check_refused(log: str) -> tuple[list[str], bool]:
+    """Denial lines in the app log, and whether the check was refused and never allowed."""
+    denials = [ln for ln in log.splitlines() if "not permitted" in ln]
+    return denials, bool(denials) and "ALLOWED check" not in log
+
+
 def _deploy(t: Target, app: AppSpec) -> dict[str, str]:
     t.run(f"mkdir -p {REMOTE_DIR}")
-    remote = {k: f"{REMOTE_DIR}/{Path(getattr(app, k)).name}" for k in ("binary", "workload", "exploit")}
+    remote = {k: f"{REMOTE_DIR}/{Path(getattr(app, k)).name}" for k in ("binary", "workload", "check")}
     for k, r in remote.items():
         t.put(getattr(app, k), r)
     t.run(f"chmod +x {' '.join(remote.values())}")
@@ -75,15 +81,15 @@ def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Pat
     log("enforce   booting QNX with the policy enforced (--secpol=secure)")
     vm.build("secure", str(system))
     vm.boot(t)
-    log("attack    rerunning workload, then the exploit")
-    sandboxed, enforced_exit = _exercise(t, app, _deploy(t, app), ["workload", "exploit"])
+    log("verify    rerunning workload, then the fixed permission check")
+    sandboxed, enforced_exit = _exercise(t, app, _deploy(t, app), ["workload", "check"])
     vm.stop()
 
-    denials = [ln for ln in sandboxed.splitlines() if "not permitted" in ln]
+    denials, refused = check_refused(sandboxed)
     result = Run(app=Path(app.binary).name, type_name=app.type_name, policy=text,
                  grants=grants(pol, app.type_name), withheld=denied(root_abilities, pol, app.type_name),
                  baseline_log=baseline, sandboxed_log=sandboxed, denials=denials,
-                 blocked="OK exec" not in sandboxed and bool(denials),
+                 blocked=refused,
                  observed_workload_exit=observed_exit, enforced_workload_exit=enforced_exit)
     (out_dir / "run.json").write_text(result.to_json())
     (out_dir / "report.html").write_text(render(result))

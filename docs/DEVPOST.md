@@ -1,6 +1,6 @@
 # Tether Devpost submission draft
 
-**Tagline** Turn an observed QNX workload into a reviewable, least-privilege policy and check normal behavior on a secure QNX boot.
+**Tagline** Turn an observed QNX workload into a reviewable, least-privilege policy and check it on a secure QNX boot.
 
 **Category** Developer Tooling & Host Tools
 
@@ -22,16 +22,17 @@ observe ──► tighten ──► enforce ──► verify ──► report
 1. **Observe:** boots QNX 8.0 in QEMU with `--secpol=open` and runs your app under `secpolgenerate`, recording the abilities, channels and path attachments it really uses.
 2. **Tighten:** computes a least-privilege policy for that one type — everything unobserved is removed.
 3. **Enforce:** recompiles the policy (`secpolcompile`) and reboots QNX with `--secpol=secure`.
-4. **Verify** reruns the app's normal workload under the policy and captures
-   the application output.
+4. **Verify** reruns the app's normal workload under the policy, then sends one
+   fixed permission check the workload never used: setting up a test resource
+   manager at `/dev/tether-check`.
 5. **Report** writes `report.html` and `run.json`. A passing run requires
-   a zero workload exit code in both boots and a recorded denial.
+   a zero workload exit code in both boots and QNX refusing the check.
 
-The [archived report](https://tether-qnx.vercel.app/report.html) shows
+The [report](https://tether-qnx.vercel.app/report.html) shows
 `telemetryd` with three granted abilities, 26 entries withheld from Tether's
-reference list, and one application-reported denial. Five normal-workload
-lines match across the two output logs. The archive predates workload exit-code
-capture, so the report shows both exit codes as unavailable.
+reference list, workload exit code 0 on both boots, and one denial:
+`DENIED check /dev/tether-check: Operation not permitted`. Five
+normal-workload lines match across the two output logs.
 
 ## How we built it
 
@@ -46,12 +47,9 @@ process type, compiles the policy with `secpolcompile`, and builds a secure
 QNX image. The [build and run guide](../README.md#use) names the target and
 toolchain.
 
-The original logs are embedded in the HTML report in [the first commit that
-added it](https://github.com/himanshu748/tether-qnx/blob/ca7184824a91c21bbf17c8104f8cf6885289fb2f/web/report.html).
-The current archive keeps the original policy, grants, withheld entries, output
-logs, and recorded denial. It adds verification metadata for the unrecorded
-exit codes. Host tests cover the verdict logic. A fresh QNX run with that
-metadata still needs to be recorded.
+The report embeds the policy, grants, withheld entries, both output logs, both
+workload exit codes and the denial from one `tether run` on QNX 8.0 in QEMU.
+Host tests cover the parser, narrowing and verdict logic.
 
 The [offline policy diff](../README.md#try-the-policy-diff-offline) gives
 reviewers a runnable synthetic input for the narrowing stage on Python 3.10
@@ -61,11 +59,11 @@ or newer.
 
 | Path | What it verifies | Scope |
 | --- | --- | --- |
-| [Archived QNX report](https://tether-qnx.vercel.app/report.html) | The recorded grants, withheld reference-list entries and application-reported denial. | Historical target output. The five normal output lines appear in both logs. Both workload exit codes are unavailable. |
+| [QNX report](https://tether-qnx.vercel.app/report.html) | The recorded grants, withheld reference-list entries, both workload exit codes and the refused check. | Target output from one run. The five normal output lines appear in both logs. |
 | [Offline policy diff](../README.md#try-the-policy-diff-offline) | A repeatable policy narrowing step and the exported grants and withheld list. | Host execution with synthetic policy inputs. |
 | [QNX build guide](../README.md#use) | Where to build and run against the QNX 8.0 x86-64 target. | Requires a QNX SDP 8.0 and QEMU host. |
 
-Open the [archived report](https://tether-qnx.vercel.app/report.html) and use
+Open the [report](https://tether-qnx.vercel.app/report.html) and use
 the browser's **Save page as** command to keep the self-contained HTML offline.
 
 ## Challenges
@@ -82,8 +80,7 @@ the application's abilities.
 
 ## What's next
 
-Record an updated QNX run with both workload exit codes. Multi-type policies
-and automated review of generated policy diffs are future work.
+Multi-type policies and automated review of generated policy diffs.
 
 ## Built with
 
@@ -94,13 +91,13 @@ and automated review of generated policy diffs are future work.
 - Repository: https://github.com/himanshu748/tether-qnx
 - Rendered report: https://tether-qnx.vercel.app/report.html
 - Devpost project: https://devpost.com/software/tether-rnav8q (draft)
-- Public YouTube walkthrough: pending native recording and upload
+- Video: captioned screen recording, awaiting approval before upload
 
 ## Video shot list
 
 | Time | Show |
 | --- | --- |
-| 0:00–0:20 | Developer selects an application type and a normal workload. |
-| 0:20–1:00 | QNX SDP 8.0 and the x86-64 guest, with the observe and policy compilation stages visible. |
-| 1:00–1:45 | Secure boot and the normal workload result. Keep both exit codes legible. |
-| 1:45–2:25 | Show the report's grants and the scope of the workload. Label any historical logs or metrics as archived. |
+| 0:00–0:15 | Landing page: what Tether does. |
+| 0:15–1:30 | `tether run` on QNX 8.0 in QEMU: observe, tighten, enforce, verify. |
+| 1:30–1:50 | The generated policy and the refused check in the terminal. |
+| 1:50–2:30 | The report: grants, withheld abilities, both exit codes, the denial. |

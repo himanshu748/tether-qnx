@@ -1,6 +1,7 @@
-"""The full loop on a real QNX 8.0 VM: observe, tighten, enforce, attack, report."""
+"""The full loop on a real QNX 8.0 VM: observe, tighten, enforce, verify, report."""
 from __future__ import annotations
 
+import shlex
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,32 +20,45 @@ class AppSpec:
     binary: str            # local path of the QNX binary to deploy
     type_name: str         # security type to run it as
     workload: str          # local script exercising normal behaviour
-    exploit: str           # local script delivering the attack
-    args: str = ""
+    check: str             # local script asking for one fixed, unobserved permission
     settle: float = 2.0
+
+
+def check_refused(log: str) -> tuple[list[str], bool]:
+    """Denial lines in the app log, and whether the check was refused and never allowed."""
+    lines = log.splitlines()
+    denials = [ln for ln in lines if ln.startswith("DENIED check ")]
+    return denials, len(denials) == 1 and not any(
+        ln.startswith(("ALLOWED check ", "ERR check ")) for ln in lines
+    )
 
 
 def _deploy(t: Target, app: AppSpec) -> dict[str, str]:
     t.run(f"mkdir -p {REMOTE_DIR}")
-    remote = {k: f"{REMOTE_DIR}/{Path(getattr(app, k)).name}" for k in ("binary", "workload", "exploit")}
+    remote = {k: f"{REMOTE_DIR}/{Path(getattr(app, k)).name}" for k in ("binary", "workload", "check")}
     for k, r in remote.items():
         t.put(getattr(app, k), r)
-    t.run(f"chmod +x {' '.join(remote.values())}")
+    t.run(f"chmod +x {shlex.join(remote.values())}")
     return remote
 
 
-def _exercise(t: Target, app: AppSpec, remote: dict[str, str], scripts: list[str]) -> tuple[str, int | None]:
-    t.run(f"{launch_cmd(remote['binary'], app.type_name, app.args)} "
+def _exercise(t: Target, app: AppSpec, remote: dict[str, str], verify: bool = False
+              ) -> tuple[str, int, int | None, str]:
+    t.run(f"{launch_cmd(remote['binary'], app.type_name)} "
           f"> {REMOTE_DIR}/app.out 2>&1 &")
     time.sleep(app.settle)
-    workload_exit = None
-    for s in scripts:
-        completed = t.run(f"sh {remote[s]}", check=False)
-        if s == "workload":
-            workload_exit = completed.returncode
+    workload_exit = t.run(f"sh {shlex.quote(remote['workload'])}", check=False).returncode
+    check_exit = None
+    before = ""
+    if verify and workload_exit == 0:
+        time.sleep(app.settle)
+        before = t.cat(f"{REMOTE_DIR}/app.out")
+        check_exit = t.run(f"sh {shlex.quote(remote['check'])}", check=False).returncode
     time.sleep(app.settle)
-    t.run(f"slay -f {Path(remote['binary']).name}", check=False)
-    return t.cat(f"{REMOTE_DIR}/app.out"), workload_exit
+    t.run(f"slay -f {shlex.quote(Path(remote['binary']).name)}", check=False)
+    output = t.cat(f"{REMOTE_DIR}/app.out")
+    check_output = output[len(before):] if check_exit == 0 and output.startswith(before) else ""
+    return output, workload_exit, check_exit, check_output
 
 
 def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Path,
@@ -54,7 +68,7 @@ def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Pat
     log("observe   building QNX image with secpolgenerate (--secpol=open)")
     vm.build("open")
     vm.boot(t)
-    baseline, observed_exit = _exercise(t, app, _deploy(t, app), ["workload"])
+    baseline, observed_exit, _, _ = _exercise(t, app, _deploy(t, app))
     observed, unused = t.cat(POLICY_DEV), t.cat(UNUSED_DEV)
     (out_dir / "observed.secpol").write_text(observed)
     (out_dir / "observe-errors.txt").write_text(t.cat(ERRORS_DEV))
@@ -75,15 +89,15 @@ def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Pat
     log("enforce   booting QNX with the policy enforced (--secpol=secure)")
     vm.build("secure", str(system))
     vm.boot(t)
-    log("attack    rerunning workload, then the exploit")
-    sandboxed, enforced_exit = _exercise(t, app, _deploy(t, app), ["workload", "exploit"])
+    log("verify    rerunning workload, then the fixed permission check")
+    sandboxed, enforced_exit, check_exit, check_output = _exercise(t, app, _deploy(t, app), verify=True)
     vm.stop()
 
-    denials = [ln for ln in sandboxed.splitlines() if "not permitted" in ln]
+    denials, refused = check_refused(check_output)
     result = Run(app=Path(app.binary).name, type_name=app.type_name, policy=text,
                  grants=grants(pol, app.type_name), withheld=denied(root_abilities, pol, app.type_name),
                  baseline_log=baseline, sandboxed_log=sandboxed, denials=denials,
-                 blocked="OK exec" not in sandboxed and bool(denials),
+                 blocked=check_exit == 0 and refused,
                  observed_workload_exit=observed_exit, enforced_workload_exit=enforced_exit)
     (out_dir / "run.json").write_text(result.to_json())
     (out_dir / "report.html").write_text(render(result))

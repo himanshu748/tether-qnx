@@ -55,7 +55,7 @@ def cmd_run(a: argparse.Namespace) -> int:
     from .pipeline import AppSpec, run
     from .qemu import Vm
     from .target import Target
-    app = AppSpec(binary=a.binary, type_name=a.type, workload=a.workload, exploit=a.exploit)
+    app = AppSpec(binary=a.binary, type_name=a.type, workload=a.workload, check=a.check)
     r = run(Vm(Path(a.image_dir)), Target(port=a.port), app, ROOT_ABILITIES, Path(a.out))
     return 0 if r.verification == "denial-recorded" else 2
 
@@ -72,11 +72,12 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--system", action="store_true",
                    help="write the whole system policy with only this type narrowed")
     t.set_defaults(func=cmd_tighten)
-    r = sub.add_parser("run", help="observe, tighten, enforce and attack on a QNX 8.0 VM")
+    r = sub.add_parser("run", help="observe, tighten, enforce and verify on a QNX 8.0 VM")
     r.add_argument("binary", help="QNX binary built with qcc")
     r.add_argument("--type", required=True, help="security type to run it as")
     r.add_argument("--workload", required=True, help="script exercising normal behaviour")
-    r.add_argument("--exploit", required=True, help="script delivering the attack")
+    r.add_argument("--check", required=True,
+                   help="script requesting a fixed check that the app logs as DENIED check or ALLOWED check")
     r.add_argument("--image-dir", default="qnx-image", help="mkqnximage working directory")
     r.add_argument("--port", type=int, default=6022, help="host port forwarded to ssh")
     r.add_argument("--out", default="runs/latest", help="where to write policy and report")

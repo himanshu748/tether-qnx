@@ -5,23 +5,24 @@ Least-privilege QNX security policies, written from what your app actually does.
 Tether runs an application on QNX OS 8.0 (in QEMU) under `secpolgenerate`, records
 the abilities, channels and path attachments it really uses, and writes a security
 policy for that one type and nothing else. It then reboots QNX with that policy enforced, reruns the app
-with an injected exploit, and shows in a report what QNX refused.
+with the same workload plus one fixed permission check, and shows in a report what QNX refused.
 
 ```
-observe ──────────► tighten ──────► enforce ────────────► attack ──► report
+observe ──────────► tighten ──────► enforce ────────────► verify ──► report
 boot --secpol=open   one type,      secpolcompile, reboot   workload   report.html
-secpolgenerate       minus unused   --secpol=secure         + exploit  run.json
+secpolgenerate       minus unused   --secpol=secure         + check    run.json
 ```
 
-[Open the archived QNX 8.0 report](https://tether-qnx.vercel.app/report.html).
+[Open the QNX 8.0 report](https://tether-qnx.vercel.app/report.html).
 It records three granted abilities, 26 withheld entries from Tether's reference
-list, and one application-reported denial. The enforced log contains the same
-five normal-workload lines as the observed log. The archived run predates
-workload exit-code capture. Use the browser's **Save page as** command on the
-self-contained report to inspect it offline. See the
+list, a zero workload exit code on both boots, and one denial: the fixed check
+that tries to set up a test resource manager at `/dev/tether-check`. The
+enforced log contains the same five normal-workload lines as the observed log.
+Use the browser's **Save page as** command on the self-contained report to
+inspect it offline. See the
 [judge evidence and replay scope](docs/DEVPOST.md#judge-evidence).
 The [Devpost project](https://devpost.com/software/tether-rnav8q) is a draft
-awaiting a native recording and submission.
+awaiting approval and submission.
 
 ## Try the policy diff offline
 
@@ -38,7 +39,7 @@ python -m tether.cli tighten examples/offline/observed.secpol \
 The output keeps `sensor_t`'s connection to `logger_t` and its `/dev/sensor`
 attachment. It drops the unused `spawn` ability and omits the unrelated
 `maintenance_t` rule. The JSON lists what the narrowed policy grants and
-withholds. The [archived QNX report](https://tether-qnx.vercel.app/report.html)
+withholds. The [QNX report](https://tether-qnx.vercel.app/report.html)
 contains the separate target-run evidence.
 
 ## Use
@@ -50,20 +51,22 @@ pip install -e .
 source ~/qnx800/qnxsdp-env.sh
 make -C qnx/demo                     # builds telemetryd with qcc
 
-# observe, tighten, enforce and attack on a fresh QEMU image (~1 minute with KVM)
+# observe, tighten, enforce and verify on a fresh QEMU image (~1 minute with KVM)
 tether run qnx/demo/telemetryd --type telemetry_t \
-  --workload qnx/demo/workload.sh --exploit qnx/demo/exploit.sh --out runs/telemetryd
+  --workload qnx/demo/workload.sh --check qnx/demo/check.sh --out runs/telemetryd
 
 # offline: tighten a policy captured from /dev/secpolgenerate/policy
 tether tighten observed.secpol --type telemetry_t --unused unused.secpol \
   -o telemetry_t.secpol --json run.json          # --system for the whole bootable policy
 ```
 
-`tether run` exits 0 only when both workload scripts exit 0 and the run records
-a denial. Both workload exit codes and the recorded verification state are in
-`run.json`. Your app needs a workload
-script that drives its normal behaviour and an exploit script; anything the workload
-does not exercise is denied later, so make the workload complete.
+`tether run` exits 0 only when both workload scripts exit 0 and QNX refuses the
+check. Both workload exit codes and the recorded verification state are in
+`run.json`. Your app needs a workload script that drives its normal behaviour
+and a check script that asks for one fixed permission the workload never uses.
+The check script must exit 0 and the app must log one `DENIED check ...` line
+after the workload. The workload only covers what you exercise, so review the
+generated policy before adopting it.
 
 ## Layout
 
@@ -73,9 +76,9 @@ does not exercise is denied later, so make the workload complete.
 | `tether/tighten.py` | Extracts one type's rules, drops unused ones, ranks risk |
 | `tether/target.py` | ssh/scp to the QNX target |
 | `tether/qemu.py` | Builds and boots `mkqnximage` images, pins their sshd keys |
-| `tether/pipeline.py` | The observe → tighten → enforce → attack loop |
+| `tether/pipeline.py` | The observe → tighten → enforce → verify loop |
 | `tether/report.py` | Self-contained HTML report |
-| `qnx/demo/` | `telemetryd`, a small QNX service with a deliberate bug, plus workload and exploit |
+| `qnx/demo/` | `telemetryd`, a small QNX service, plus its workload and fixed permission check |
 
 ## Tests
 

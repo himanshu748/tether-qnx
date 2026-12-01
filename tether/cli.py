@@ -94,8 +94,9 @@ def cmd_explore(a: argparse.Namespace) -> int:
                 raise ValueError("--policy requires --type")
             candidate, selected = _read_policy(a.policy), a.type
             source = "Candidate policy file"
-        if selected not in candidate.types and not candidate.rules_for(selected):
-            raise ValueError(f"selected type is absent from the candidate: {selected}")
+        policies = (candidate,) if observed is None else (candidate, observed)
+        if not any(selected in policy.types or policy.rules_for(selected) for policy in policies):
+            raise ValueError(f"selected type is absent from the supplied policies: {selected}")
         html = render_explorer(candidate, selected, source, observed)
         with Path(a.output).open("x", encoding="utf-8") as output:
             output.write(html)

@@ -42,6 +42,19 @@ def test_policy_explorer_reads_archived_run_without_inventing_a_baseline(tmp_pat
     assert "No observed policy supplied" in result
 
 
+def test_policy_explorer_shows_removed_entries_when_subject_was_deleted(tmp_path):
+    observed, candidate, html = (tmp_path / name for name in ("observed", "candidate", "explorer.html"))
+    observed.write_text("type sensor_t;\nallow sensor_t self:ability { spawn };\n")
+    candidate.write_text("type other_t;\n")
+    assert main(["explore", "--policy", str(candidate), "--observed", str(observed),
+                 "--type", "sensor_t", "-o", str(html)]) == 0
+    result = html.read_text()
+    assert "Removed <span>1</span>" in result and "spawn" in result
+    assert "No parsed outgoing type references" in result
+    assert main(["explore", "--policy", str(candidate), "--observed", str(observed),
+                 "--type", "typo_t", "-o", str(html)]) == 1
+
+
 def test_tighten_writes_policy_and_summary(tmp_path):
     obs = tmp_path / "policy"
     obs.write_text("type app_t;\nallow app_t self:ability { nonroot spawn };\nallow x_t self:ability { io };\n")

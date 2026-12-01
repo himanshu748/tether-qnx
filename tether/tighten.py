@@ -106,6 +106,11 @@ def denied(root_abilities: list[str], policy: Policy, app_type: str) -> list[str
 
 def _policy_entries(policy: Policy, app_type: str) -> set[str]:
     entries: set[str] = set()
+    for statement in policy.other:
+        tokens = statement.split()
+        if (len(tokens) >= 2 and tokens[0] in {"allow_link", "default_spawn_type"}
+                and tokens[1] == app_type):
+            entries.add(statement)
     for rule in policy.rules_for(app_type):
         if isinstance(rule, AbilityRule):
             for name, ranges in rule.abilities.items():

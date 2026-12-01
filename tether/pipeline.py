@@ -42,23 +42,30 @@ def _deploy(t: Target, app: AppSpec) -> dict[str, str]:
     return remote
 
 
-def _exercise(t: Target, app: AppSpec, remote: dict[str, str], verify: bool = False
-              ) -> tuple[str, int, int | None, str]:
+@dataclass
+class Exercise:
+    workload_log: str
+    workload_exit: int
+    full_log: str
+    check_exit: int | None = None
+    check_log: str = ""
+
+
+def _exercise(t: Target, app: AppSpec, remote: dict[str, str], verify: bool = False) -> Exercise:
     t.run(f"{launch_cmd(remote['binary'], app.type_name)} "
           f"> {REMOTE_DIR}/app.out 2>&1 &")
     time.sleep(app.settle)
     workload_exit = t.run(f"sh {shlex.quote(remote['workload'])}", check=False).returncode
-    check_exit = None
-    before = ""
-    if verify and workload_exit == 0:
-        time.sleep(app.settle)
-        before = t.cat(f"{REMOTE_DIR}/app.out")
-        check_exit = t.run(f"sh {shlex.quote(remote['check'])}", check=False).returncode
     time.sleep(app.settle)
+    workload_log = t.cat(f"{REMOTE_DIR}/app.out")
+    check_exit = None
+    if verify and workload_exit == 0:
+        check_exit = t.run(f"sh {shlex.quote(remote['check'])}", check=False).returncode
+        time.sleep(app.settle)
     t.run(f"slay -f {shlex.quote(Path(remote['binary']).name)}", check=False)
     output = t.cat(f"{REMOTE_DIR}/app.out")
-    check_output = output[len(before):] if check_exit == 0 and output.startswith(before) else ""
-    return output, workload_exit, check_exit, check_output
+    check_log = output[len(workload_log):] if check_exit == 0 and output.startswith(workload_log) else ""
+    return Exercise(workload_log, workload_exit, output, check_exit, check_log)
 
 
 def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Path,
@@ -69,7 +76,7 @@ def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Pat
     vm.build("open")
     try:
         vm.boot(t)
-        baseline, observed_exit, _, _ = _exercise(t, app, _deploy(t, app))
+        baseline = _exercise(t, app, _deploy(t, app))
         observed, unused = t.cat(POLICY_DEV), t.cat(UNUSED_DEV)
         (out_dir / "observed.secpol").write_text(observed)
         (out_dir / "observe-errors.txt").write_text(t.cat(ERRORS_DEV))
@@ -93,16 +100,17 @@ def run(vm: Vm, t: Target, app: AppSpec, root_abilities: list[str], out_dir: Pat
     try:
         vm.boot(t)
         log("verify    rerunning workload, then the fixed permission check")
-        sandboxed, enforced_exit, check_exit, check_output = _exercise(t, app, _deploy(t, app), verify=True)
+        sandboxed = _exercise(t, app, _deploy(t, app), verify=True)
     finally:
         vm.stop()
 
-    denials, refused = check_refused(check_output)
+    denials, refused = check_refused(sandboxed.check_log)
     result = Run(app=Path(app.binary).name, type_name=app.type_name, policy=text,
                  grants=grants(pol, app.type_name), withheld=denied(root_abilities, pol, app.type_name),
-                 baseline_log=baseline, sandboxed_log=sandboxed, denials=denials,
-                 blocked=check_exit == 0 and refused,
-                 observed_workload_exit=observed_exit, enforced_workload_exit=enforced_exit)
+                 baseline_log=baseline.full_log, sandboxed_log=sandboxed.full_log, denials=denials,
+                 blocked=sandboxed.check_exit == 0 and refused,
+                 observed_workload_exit=baseline.workload_exit, enforced_workload_exit=sandboxed.workload_exit,
+                 observed_workload_log=baseline.workload_log, enforced_workload_log=sandboxed.workload_log)
     (out_dir / "run.json").write_text(result.to_json())
     (out_dir / "report.html").write_text(render(result))
     log(f"verdict   {result.verification} · {out_dir / 'report.html'}")

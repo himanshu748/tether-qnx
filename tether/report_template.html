@@ -22,6 +22,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px 12px;border-bottom:
 .risk{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}.risk i{position:absolute;inset:0 auto 0 0;border-radius:3px}
 pre{background:#05070a;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe1ff;max-height:420px}
 .two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.two[hidden]{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:4px 10px;border:1px solid var(--line);border-radius:999px;font:12px ui-monospace,monospace;color:var(--mute)}
 .deny{color:var(--bad)}button{background:var(--acc);color:#04111f;border:0;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer}
 @media (max-width:600px){main{padding:28px 16px 64px}.grid{grid-template-columns:1fr 1fr;gap:10px}.card{padding:14px}.big{font-size:26px}td,th{padding:8px 6px;font-size:13px}td:nth-child(2){word-break:break-all}.risk{width:40px}}
@@ -34,6 +35,7 @@ pre{background:#05070a;border:1px solid var(--line);border-radius:12px;padding:1
 <h1 id="title"></h1>
 <p class="mute" id="sub"></p>
 <p class="mute" id="workload-status"></p>
+<p class="mute" id="workload-comparison"></p>
 <div class="grid">
   <div class="card"><div class="mute">Verdict</div><div id="verdict" style="margin-top:8px"></div></div>
   <div class="card"><div class="mute">Abilities granted</div><div class="big" id="nGrant"></div></div>
@@ -42,10 +44,17 @@ pre{background:#05070a;border:1px solid var(--line);border-radius:12px;padding:1
 </div>
 <section><h2>What the app was granted</h2><table><thead><tr><th>Kind</th><th>Name</th><th>Range / detail</th><th>Risk</th></tr></thead><tbody id="grants"></tbody></table></section>
 <section><h2>Withheld from a root process</h2><div class="chips" id="withheld"></div></section>
-<section class="two">
-  <div><h2>Observed run</h2><pre id="baseline"></pre></div>
-  <div><h2>Enforced rerun with permission check</h2><pre id="sandboxed"></pre></div>
+<section class="two" id="workload-logs" hidden>
+  <div><h2>Observed workload snapshot</h2><pre id="observed-workload"></pre></div>
+  <div><h2>Enforced workload snapshot, before permission check</h2><pre id="enforced-workload"></pre></div>
 </section>
+<details>
+  <summary>Full application logs</summary>
+  <section class="two">
+    <div><h2>Observed run</h2><pre id="baseline"></pre></div>
+    <div><h2>Enforced rerun with permission check</h2><pre id="sandboxed"></pre></div>
+  </section>
+</details>
 <section><h2>Denials in the application log</h2><pre id="denials"></pre></section>
 <section><h2>Generated policy <button id="copy">Copy</button></h2><pre id="policy"></pre></section>
 </main>
@@ -63,6 +72,13 @@ const v=document.createElement('span');v.className='verdict '+(r.verification===
 v.textContent=outcomes[r.verification] || outcomes['workload-unrecorded'];$('verdict').append(v);
 const exitLabel=value=>Number.isInteger(value)?String(value):'unavailable';
 $('workload-status').textContent='Workload exit codes: observed '+exitLabel(r.observed_workload_exit)+', enforced '+exitLabel(r.enforced_workload_exit)+'.';
+const comparisons={match:'Observed and enforced workload logs match exactly.',different:'Observed and enforced workload logs differ.',unavailable:'Not enough workload log output to compare.'};
+$('workload-comparison').textContent=(comparisons[r.workload_log_comparison] || comparisons.unavailable)+' This compares recorded text only; the workload exit codes and permission check are separate.';
+if(r.observed_workload_log!=null && r.enforced_workload_log!=null){
+  $('workload-logs').hidden=false;
+  $('observed-workload').textContent=r.observed_workload_log||'(empty)';
+  $('enforced-workload').textContent=r.enforced_workload_log||'(empty)';
+}
 $('nGrant').textContent=r.grants.filter(g=>g.kind==='ability').length;$('nWithheld').textContent=r.withheld.length;$('nDeny').textContent=r.denials.length;
 const col=['#3ddc97','#6aa8ff','#ffb547','#ff5d73'];
 for(const g of r.grants){const tr=document.createElement('tr');for(const t of [g.kind,g.name,g.detail]){const td=document.createElement('td');td.textContent=t;tr.append(td)}

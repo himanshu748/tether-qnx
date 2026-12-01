@@ -35,3 +35,21 @@ def test_workload_status_is_required_before_passing(observed, enforced, denial, 
     assert encoded["verification"] == expected
     assert encoded["observed_workload_exit"] == observed
     assert encoded["enforced_workload_exit"] == enforced
+
+
+@pytest.mark.parametrize(
+    ("observed", "enforced", "expected"),
+    [
+        ("OK\n", "OK\n", "match"),
+        ("OK\n", "OK", "different"),
+        (None, "OK\n", "unavailable"),
+        ("", "", "unavailable"),
+    ],
+)
+def test_report_embeds_workload_comparison(observed, enforced, expected):
+    page = render(Run(app="service", type_name="service_t",
+                      observed_workload_log=observed, enforced_workload_log=enforced))
+    data = json.loads(re.search(r'id="run">(.*?)</script>', page, re.S).group(1))
+    assert data["workload_log_comparison"] == expected
+    assert data["observed_workload_log"] == observed
+    assert data["enforced_workload_log"] == enforced

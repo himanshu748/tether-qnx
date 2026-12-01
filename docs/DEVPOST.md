@@ -38,6 +38,10 @@ reference list, workload exit code 0 on both boots, and one denial:
 `DENIED check /dev/tether-check: Operation not permitted`. Five
 normal-workload lines match across the two output logs.
 
+## Explore a saved policy
+
+The offline **Policy explorer** turns a saved `run.json` or policy file into a standalone HTML view of outgoing type relationships. Supply an observed policy to see retained, removed and added entries. The explorer reads saved files; it does not run QNX or verify effective permissions.
+
 ## How we built it
 
 The Python CLI drives an x86-64 QEMU target over SSH. The QNX SDP 8.0

@@ -66,7 +66,9 @@ def test_tighten_receipt_reports_selected_link_and_spawn_default(tmp_path, syste
     )
     args = ["tighten", str(observed), "--type", "app_t", "--json", str(summary), "-o", str(output)]
     assert main(args + (["--system"] if system else [])) == 0
-    delta = json.loads(summary.read_text())["policy_delta"]
+    receipt = json.loads(summary.read_text())
+    assert receipt["policy"] == output.read_text()
+    delta = receipt["policy_delta"]
     link = "allow_link app_t /dev/alias /dev/actual;"
     spawn = "default_spawn_type app_t child_t;"
     assert link in delta["retained"] and link in output.read_text()

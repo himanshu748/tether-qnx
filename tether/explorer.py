@@ -8,8 +8,11 @@ from .secpol import AbilityRule, AttachRule, ClassRule, Policy
 from .tighten import policy_delta
 
 
-def type_edges(policy: Policy, subject: str) -> dict[str, list[str]]:
+def type_edges(policy: Policy, subject: str, observed: Policy | None = None) -> dict[str, list[str]]:
     edges: dict[str, set[str]] = defaultdict(set)
+    known_types = set(policy.types)
+    if observed is not None:
+        known_types.update(observed.types)
 
     def add(target: str, label: str) -> None:
         if target == "self":
@@ -24,7 +27,7 @@ def type_edges(policy: Policy, subject: str) -> dict[str, list[str]]:
                 add(rule.target, "ability rule target")
             for name in ("channel_connect", "settypeid"):
                 for target in rule.abilities.get(name, []):
-                    if target in policy.types:
+                    if target in known_types:
                         add(target, name)
         elif isinstance(rule, AttachRule) and rule.ftype:
             add(rule.ftype, f"attach: {rule.path}")
@@ -38,7 +41,7 @@ def type_edges(policy: Policy, subject: str) -> dict[str, list[str]]:
 def render_explorer(
     candidate: Policy, subject: str, source: str, observed: Policy | None = None,
 ) -> str:
-    edges = type_edges(candidate, subject)
+    edges = type_edges(candidate, subject, observed)
     graph = "".join(
         f'<li><span aria-hidden="true">→</span><div><strong>{escape(target)}</strong>'
         f'<br>{escape("; ".join(labels))}</div></li>'

@@ -55,6 +55,20 @@ def test_policy_explorer_shows_removed_entries_when_subject_was_deleted(tmp_path
                  "--type", "typo_t", "-o", str(html)]) == 1
 
 
+def test_policy_explorer_resolves_ability_targets_declared_only_in_observed_policy(tmp_path):
+    observed, candidate, html = (tmp_path / name for name in ("observed", "candidate", "explorer.html"))
+    rule = "allow sensor_t self:ability { channel_connect:logger_t settypeid:logger_t };\n"
+    observed.write_text("type sensor_t, logger_t, removed_t;\n" + rule
+                        + "allow sensor_t self:ability { settypeid:removed_t };\n")
+    candidate.write_text("type sensor_t;\n" + rule)
+    assert main(["explore", "--policy", str(candidate), "--observed", str(observed),
+                 "--type", "sensor_t", "-o", str(html)]) == 0
+    result = html.read_text()
+    assert "Retained <span>2</span>" in result
+    assert "<strong>logger_t</strong><br>channel_connect; settypeid" in result
+    assert "<strong>removed_t</strong>" not in result
+
+
 def test_tighten_writes_policy_and_summary(tmp_path):
     obs = tmp_path / "policy"
     obs.write_text("type app_t;\nallow app_t self:ability { nonroot spawn };\nallow x_t self:ability { io };\n")

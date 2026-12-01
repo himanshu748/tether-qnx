@@ -17,6 +17,17 @@ def test_render_embeds_run_safely():
     assert "__RUN_DATA__" not in page
 
 
+def test_replay_embeds_script_like_workload_snapshot_safely():
+    snapshot = "<!-- <script>"
+    log = "a > b & c\u2028\u2029\n" + snapshot
+    page = render(Run(app="service", type_name="service_t", enforced_workload_log=log),
+                  replay=True)
+    blob = re.search(r'id="run">(.*?)</script>', page, re.S).group(1)
+    assert json.loads(blob)["enforced_workload_log"] == log
+    assert all(char not in blob for char in "<>&\u2028\u2029")
+    assert all(escape in blob for escape in (r"\u003c", r"\u003e", r"\u0026", r"\u2028", r"\u2029"))
+
+
 @pytest.mark.parametrize(
     ("observed", "enforced", "denial", "expected"),
     [

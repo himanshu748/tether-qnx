@@ -74,6 +74,11 @@ exact recorded text, not proof of equivalent behaviour. A difference is shown
 separately and does not change the exit verdict. The historical report linked
 above is unchanged.
 
+To rebuild a report from a saved run without the QNX SDK or a VM, run
+`tether report runs/telemetryd/run.json -o replay.html`. This recomputes the
+displayed verdict and log comparison from the recorded fields and labels the
+output as a replay; it neither authenticates the input nor reruns the workload.
+
 Your app needs a workload script that drives its normal behaviour
 and a check script that asks for one fixed permission the workload never uses.
 The check script must exit 0 and the app must log one `DENIED check ...` line

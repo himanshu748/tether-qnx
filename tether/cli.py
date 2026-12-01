@@ -60,6 +60,19 @@ def cmd_run(a: argparse.Namespace) -> int:
     return 0 if r.verification == "denial-recorded" else 2
 
 
+def cmd_report(a: argparse.Namespace) -> int:
+    from .report import Run, render
+    try:
+        run = Run.from_json(Path(a.evidence).read_text(encoding="utf-8"))
+        html = render(run, replay=True)
+        with Path(a.output).open("x", encoding="utf-8") as output:
+            output.write(html)
+    except (OSError, ValueError) as error:
+        print(f"Cannot replay report: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="tether", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -82,6 +95,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--port", type=int, default=6022, help="host port forwarded to ssh")
     r.add_argument("--out", default="runs/latest", help="where to write policy and report")
     r.set_defaults(func=cmd_run)
+    report = sub.add_parser("report", help="render a saved run.json offline without booting QNX")
+    report.add_argument("evidence", help="run.json produced by tether run")
+    report.add_argument("-o", "--output", required=True, help="new HTML file to write")
+    report.set_defaults(func=cmd_report)
     a = p.parse_args(argv)
     return a.func(a)
 

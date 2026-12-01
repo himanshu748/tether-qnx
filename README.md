@@ -53,6 +53,10 @@ contains the separate target-run evidence.
 
 ### Explore the policy delta
 
+For judges, this is a host-side review of saved inputs, separate from the
+archived QNX run evidence. No boot or effective-permission check is part of
+the explorer.
+
 Generate a standalone HTML view from the same fixture (synthetic policy
 text, not target-run evidence):
 

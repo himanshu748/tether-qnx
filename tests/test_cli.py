@@ -3,6 +3,7 @@ import json
 import pytest
 
 from tether.cli import main
+from tether.report import Run
 
 
 def test_tighten_writes_policy_and_summary(tmp_path):
@@ -19,6 +20,29 @@ def test_tighten_fails_on_unknown_type(tmp_path):
     obs = tmp_path / "policy"
     obs.write_text("type a_t;\n")
     assert main(["tighten", str(obs), "--type", "nope_t"]) == 1
+
+
+def test_report_replays_recorded_inputs_without_trusting_derived_verdict(tmp_path, capsys):
+    run = Run(app="svc", type_name="svc_t", blocked=True,
+              observed_workload_exit=0, enforced_workload_exit=1)
+    evidence, output = tmp_path / "run.json", tmp_path / "replay.html"
+    data = json.loads(run.to_json())
+    data["verification"] = "denial-recorded"
+    evidence.write_text(json.dumps(data))
+    args = ["report", str(evidence), "-o", str(output)]
+    assert main(args) == 0
+    html = output.read_text()
+    assert "Replayed from a saved run.json" in html
+    assert '"verification": "workload-failed"' in html
+    assert main(args) == 1
+    assert output.read_text() == html
+
+    data["blocked"] = "true"
+    evidence.write_text(json.dumps(data))
+    invalid = tmp_path / "invalid.html"
+    assert main(["report", str(evidence), "-o", str(invalid)]) == 1
+    assert "blocked: expected true or false" in capsys.readouterr().err
+    assert not invalid.exists()
 
 
 def test_tighten_emits_type_only_policy_when_all_unused(tmp_path):

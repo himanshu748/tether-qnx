@@ -45,7 +45,45 @@ class Run:
         )
         return json.dumps(d, indent=2)
 
+    @classmethod
+    def from_json(cls, text: str) -> Run:
+        data = json.loads(text)
+        if not isinstance(data, dict):
+            raise ValueError("expected a run.json object")
+        values = {}
+        for name in ("app", "type_name", "image", "policy", "baseline_log", "sandboxed_log"):
+            if not isinstance(data.get(name), str):
+                raise ValueError(f"{name}: expected text")
+            values[name] = data[name]
+        for name in ("withheld", "denials"):
+            items = data.get(name)
+            if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+                raise ValueError(f"{name}: expected a list of text entries")
+            values[name] = items
+        if type(data.get("blocked")) is not bool:
+            raise ValueError("blocked: expected true or false")
+        values["blocked"] = data["blocked"]
+        rows = data.get("grants")
+        if not isinstance(rows, list):
+            raise ValueError("grants: expected a list")
+        values["grants"] = []
+        for row in rows:
+            if (not isinstance(row, dict) or type(row.get("risk")) is not int
+                    or not all(isinstance(row.get(key), str) for key in ("kind", "name", "detail"))):
+                raise ValueError("grants: invalid entry")
+            values["grants"].append(Grant(row["kind"], row["name"], row["detail"], row["risk"]))
+        for prefix in ("observed", "enforced"):
+            exit_field, log_field = f"{prefix}_workload_exit", f"{prefix}_workload_log"
+            exit_code, log = data.get(exit_field), data.get(log_field)
+            if exit_code is not None and type(exit_code) is not int:
+                raise ValueError(f"{exit_field}: expected an integer or null")
+            if log is not None and not isinstance(log, str):
+                raise ValueError(f"{log_field}: expected text or null")
+            values[exit_field], values[log_field] = exit_code, log
+        return cls(**values)
 
-def render(run: Run) -> str:
+
+def render(run: Run, *, replay: bool = False) -> str:
     data = json.dumps(json.loads(run.to_json())).replace("</", "<\\/")
-    return TEMPLATE.read_text().replace("__RUN_DATA__", data)
+    note = "<p>Replayed from a saved run.json. No new QNX run or evidence authentication was performed.</p>" if replay else ""
+    return TEMPLATE.read_text().replace("__REPLAY_NOTE__", note).replace("__RUN_DATA__", data)

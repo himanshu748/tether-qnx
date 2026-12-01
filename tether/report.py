@@ -84,6 +84,8 @@ class Run:
 
 
 def render(run: Run, *, replay: bool = False) -> str:
-    data = json.dumps(json.loads(run.to_json())).replace("</", "<\\/")
+    data = json.dumps(json.loads(run.to_json()), ensure_ascii=True).translate(str.maketrans({
+        "<": r"\u003c", ">": r"\u003e", "&": r"\u0026",
+    }))
     note = "<p>Replayed from a saved run.json. No new QNX run or evidence authentication was performed.</p>" if replay else ""
     return TEMPLATE.read_text().replace("__REPLAY_NOTE__", note).replace("__RUN_DATA__", data)

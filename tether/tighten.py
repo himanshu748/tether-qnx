@@ -102,3 +102,32 @@ def denied(root_abilities: list[str], policy: Policy, app_type: str) -> list[str
     """Abilities a root process would have that this policy withholds."""
     held = set(policy.abilities_of(app_type))
     return sorted(a for a in root_abilities if a not in held)
+
+
+def _policy_entries(policy: Policy, app_type: str) -> set[str]:
+    entries: set[str] = set()
+    for rule in policy.rules_for(app_type):
+        if isinstance(rule, AbilityRule):
+            for name, ranges in rule.abilities.items():
+                for constraint in ranges or [""]:
+                    entries.add(AbilityRule(
+                        rule.subject, rule.target, {name: [constraint] if constraint else []},
+                        sorted(set(rule.flags)),
+                    ).render())
+        elif isinstance(rule, ClassRule):
+            for permission in rule.perms:
+                entries.add(ClassRule(rule.subject, rule.target, rule.klass, [permission]).render())
+        elif isinstance(rule, AttachRule):
+            entries.add(rule.render())
+    return entries
+
+
+def policy_delta(observed: Policy, candidate: Policy, app_type: str) -> dict[str, list[str]]:
+    """Compare exact parsed entries, not their effective runtime permissions."""
+    before = _policy_entries(observed, app_type)
+    after = _policy_entries(candidate, app_type)
+    return {
+        "retained": sorted(before & after),
+        "removed": sorted(before - after),
+        "added": sorted(after - before),
+    }

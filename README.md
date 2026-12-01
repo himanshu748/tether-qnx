@@ -43,8 +43,12 @@ python -m tether.cli tighten examples/offline/observed.secpol \
 
 The output keeps `sensor_t`'s connection to `logger_t` and its `/dev/sensor`
 attachment. It drops the unused `spawn` ability and omits the unrelated
-`maintenance_t` rule. The JSON lists what the narrowed policy grants and
-withholds. The [archived QNX report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html)
+`maintenance_t` rule. In the JSON, `policy_delta.removed` shows the exact
+`spawn` entry with its `nonroot` flag; `retained` shows the channel and
+device attachment, and `added` is empty. The receipt compares parsed entries
+for the selected type, including individual ability ranges and class
+permissions. It does not resolve effective permissions or run anything on QNX.
+The [archived QNX report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html)
 contains the separate target-run evidence.
 
 ## Use

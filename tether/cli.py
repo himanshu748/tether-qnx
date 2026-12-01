@@ -8,7 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .secpol import Policy, parse
-from .tighten import denied, extract, grants, narrow
+from .tighten import denied, extract, grants, narrow, policy_delta
 
 ROOT_ABILITIES = [
     "able_create", "able_priv", "channel_connect", "chroot", "clockset", "connection",
@@ -46,6 +46,10 @@ def cmd_tighten(a: argparse.Namespace) -> int:
             "policy": text,
             "grants": [asdict(g) for g in grants(pol, a.type)],
             "withheld": denied(ROOT_ABILITIES, pol, a.type),
+            "policy_delta": {
+                "scope": "Exact parsed entries for the selected type; not effective permissions or runtime evidence.",
+                **policy_delta(observed, pol, a.type),
+            },
         }
         Path(a.json).write_text(json.dumps(summary, indent=2))
     return 0

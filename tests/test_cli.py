@@ -22,6 +22,62 @@ def test_tighten_fails_on_unknown_type(tmp_path):
     assert main(["tighten", str(obs), "--type", "nope_t"]) == 1
 
 
+def test_tighten_receipt_identifies_exact_removed_ranges_and_permissions(tmp_path):
+    observed, unused, summary = (tmp_path / name for name in ("observed", "unused", "receipt"))
+    observed.write_text(
+        "type app_t, other_t;\n"
+        "allow app_t self:ability { nonroot io:1-4,8-9 };\n"
+        "allow app_t self:ability { io:8-9 };\n"
+        "allow app_t other_t:channel { connect send };\n"
+        "allow_attach app_t /dev/demo;\n"
+        "allow other_t self:ability { spawn };\n"
+    )
+    unused.write_text(
+        "allow app_t self:ability { nonroot io:8-9 };\n"
+        "allow app_t other_t:channel send;\n"
+        "allow_attach app_t /dev/demo;\n"
+    )
+    assert main(["tighten", str(observed), "--unused", str(unused),
+                 "--type", "app_t", "--system", "--json", str(summary)]) == 0
+    delta = json.loads(summary.read_text())["policy_delta"]
+    assert delta["retained"] == [
+        "allow app_t other_t:channel connect;",
+        "allow app_t self:ability {\n    io:8-9\n};",
+        "allow app_t self:ability {\n    nonroot\n    io:1-4\n};",
+    ]
+    assert delta["removed"] == [
+        "allow app_t other_t:channel send;",
+        "allow app_t self:ability {\n    nonroot\n    io:8-9\n};",
+        "allow_attach app_t /dev/demo;",
+    ]
+    assert delta["added"] == []
+    assert "not effective permissions or runtime evidence" in delta["scope"]
+
+
+@pytest.mark.parametrize("system", [False, True])
+def test_tighten_receipt_reports_selected_link_and_spawn_default(tmp_path, system):
+    observed, summary, output = (tmp_path / name for name in ("observed", "receipt", "output"))
+    observed.write_text(
+        "type app_t, child_t;\n"
+        "allow app_t self:ability { spawn };\n"
+        "allow_link app_t /dev/alias /dev/actual;\n"
+        "default_spawn_type app_t child_t;\n"
+        "allow_link child_t /dev/other /dev/actual;\n"
+    )
+    args = ["tighten", str(observed), "--type", "app_t", "--json", str(summary), "-o", str(output)]
+    assert main(args + (["--system"] if system else [])) == 0
+    receipt = json.loads(summary.read_text())
+    assert receipt["policy"] == output.read_text()
+    delta = receipt["policy_delta"]
+    link = "allow_link app_t /dev/alias /dev/actual;"
+    spawn = "default_spawn_type app_t child_t;"
+    assert link in delta["retained"] and link in output.read_text()
+    assert (spawn in output.read_text()) is system
+    assert spawn in delta["retained" if system else "removed"]
+    assert not any("/dev/other" in entry for entry in delta["retained"] + delta["removed"])
+    assert delta["added"] == []
+
+
 def test_report_replays_recorded_inputs_without_trusting_derived_verdict(tmp_path, capsys):
     run = Run(app="svc", type_name="svc_t", blocked=True,
               observed_workload_exit=0, enforced_workload_exit=1)

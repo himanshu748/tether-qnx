@@ -51,6 +51,27 @@ permissions. It does not resolve effective permissions or run anything on QNX.
 The [archived QNX report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html)
 contains the separate target-run evidence.
 
+### Explore the policy delta
+
+Generate a standalone HTML view from the same fixture (synthetic policy
+text, not target-run evidence):
+
+```sh
+python -m tether.cli tighten examples/offline/observed.secpol \
+  --type sensor_t --unused examples/offline/unused.secpol -o candidate.secpol
+python -m tether.cli explore --observed examples/offline/observed.secpol \
+  --policy candidate.secpol --type sensor_t -o explorer.html
+```
+
+Open `explorer.html` to expand retained, removed, and added entries and see
+the outgoing type relationships in the candidate. For a captured run, use
+`tether explore --run runs/telemetryd/run.json --observed runs/telemetryd/observed.secpol -o explorer.html`.
+This compares the saved app policy, not the entire policy used to boot the
+VM. To compare the entire saved system policy, use `--policy system.secpol
+--type telemetry_t` instead. Without an observed policy the graph is shown
+but no delta is claimed. The explorer neither starts QNX nor verifies
+effective permissions.
+
 ## Use
 
 Needs QNX SDP 8.0 (free non-commercial licence), `qemu-system-x86_64`, and an ssh key.

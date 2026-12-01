@@ -78,6 +78,33 @@ def cmd_report(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_explore(a: argparse.Namespace) -> int:
+    from .explorer import render_explorer
+    from .report import Run
+    try:
+        observed = _read_policy(a.observed) if a.observed else None
+        if a.run:
+            if a.type:
+                raise ValueError("--run already records the selected type; omit --type")
+            run = Run.from_json(Path(a.run).read_text(encoding="utf-8"))
+            candidate, selected = parse(run.policy), run.type_name
+            source = "Candidate from saved run.json (app policy, not the full system policy)"
+        else:
+            if not a.type:
+                raise ValueError("--policy requires --type")
+            candidate, selected = _read_policy(a.policy), a.type
+            source = "Candidate policy file"
+        if selected not in candidate.types and not candidate.rules_for(selected):
+            raise ValueError(f"selected type is absent from the candidate: {selected}")
+        html = render_explorer(candidate, selected, source, observed)
+        with Path(a.output).open("x", encoding="utf-8") as output:
+            output.write(html)
+    except (OSError, ValueError) as error:
+        print(f"Cannot explore policy: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="tether", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -104,6 +131,14 @@ def main(argv: list[str] | None = None) -> int:
     report.add_argument("evidence", help="run.json produced by tether run")
     report.add_argument("-o", "--output", required=True, help="new HTML file to write")
     report.set_defaults(func=cmd_report)
+    explore = sub.add_parser("explore", help="compare parsed policies and show candidate type references offline")
+    candidate = explore.add_mutually_exclusive_group(required=True)
+    candidate.add_argument("--run", help="saved run.json with the candidate app policy")
+    candidate.add_argument("--policy", help="candidate policy file")
+    explore.add_argument("--type", help="selected security type (required with --policy)")
+    explore.add_argument("--observed", help="observed policy file to compare against the candidate")
+    explore.add_argument("-o", "--output", required=True, help="new HTML file to write")
+    explore.set_defaults(func=cmd_explore)
     a = p.parse_args(argv)
     return a.func(a)
 

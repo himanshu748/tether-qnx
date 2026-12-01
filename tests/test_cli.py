@@ -1,9 +1,45 @@
 import json
+from pathlib import Path
 
 import pytest
 
 from tether.cli import main
 from tether.report import Run
+
+
+def test_policy_explorer_compares_parsed_files_and_escapes_policy_text(tmp_path):
+    observed = tmp_path / "observed"
+    candidate = tmp_path / "candidate"
+    html = tmp_path / "explorer.html"
+    candidate.write_text(
+        "type sensor_t, logger_t;\n"
+        "allow sensor_t logger_t:channel connect;\n"
+        "allow_attach sensor_t /dev/<demo> logger_t;\n"
+    )
+    observed.write_text(candidate.read_text() + "allow sensor_t self:ability { spawn };\n")
+    assert main(["explore", "--policy", str(candidate), "--observed", str(observed),
+                 "--type", "sensor_t", "-o", str(html)]) == 0
+    result = html.read_text()
+    assert "Removed <span>1</span>" in result
+    assert "Retained <span>2</span>" in result
+    assert "<strong>logger_t</strong>" in result and "channel: connect" in result
+    assert "/dev/&lt;demo&gt;" in result and "/dev/<demo>" not in result
+    assert "does not establish effective permissions or run QNX" in result
+    assert main(["explore", "--policy", str(candidate), "--type", "sensor_t",
+                 "-o", str(html)]) == 1
+    assert html.read_text() == result
+
+
+def test_policy_explorer_reads_archived_run_without_inventing_a_baseline(tmp_path):
+    archive = Path(__file__).resolve().parents[1] / "web" / "report.html"
+    data = archive.read_text().split('<script type="application/json" id="run">', 1)[1].split("</script>", 1)[0]
+    run = tmp_path / "run.json"
+    run.write_text(data)
+    html = tmp_path / "explorer.html"
+    assert main(["explore", "--run", str(run), "-o", str(html)]) == 0
+    result = html.read_text()
+    assert "telemetry_t" in result and "Candidate from saved run.json" in result
+    assert "No observed policy supplied" in result
 
 
 def test_tighten_writes_policy_and_summary(tmp_path):

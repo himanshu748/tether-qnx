@@ -19,5 +19,8 @@ def render_archived_explorer(report: str) -> str:
 
 
 if __name__ == "__main__":
-    report = Path(sys.argv[1]).read_text(encoding="utf-8")
-    Path(sys.argv[2]).write_text(render_archived_explorer(report), encoding="utf-8")
+    archive, output = Path(sys.argv[1]), Path(sys.argv[2])
+    if archive.resolve() == output.resolve() or (output.exists() and archive.samefile(output)):
+        sys.exit("Archive and replay output refer to the same file.")
+    report = archive.read_text(encoding="utf-8")
+    output.write_text(render_archived_explorer(report), encoding="utf-8")

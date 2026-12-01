@@ -40,7 +40,12 @@ def type_edges(policy: Policy, subject: str, observed: Policy | None = None) -> 
 
 
 def recorded_check(run: Run) -> str:
-    logged_denials = [line for line in run.denials if line in run.sandboxed_log.splitlines()]
+    snapshot = run.enforced_workload_log
+    check_log = run.sandboxed_log
+    if snapshot is not None:
+        check_log = check_log[len(snapshot):] if check_log.startswith(snapshot) else ""
+    check_lines = set(check_log.splitlines())
+    logged_denials = [line for line in run.denials if line in check_lines]
     confirmed = run.verification == "denial-recorded" and bool(logged_denials)
     verdict = "Recorded denial found" if confirmed else "Recorded denial not confirmed"
     exits = ", ".join(

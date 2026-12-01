@@ -1,5 +1,8 @@
 import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -7,6 +10,7 @@ import pytest
 from tether.explorer import recorded_check
 from tether.recorded_explorer import render_archived_explorer
 from tether.report import Run, render
+from tether.tighten import Grant
 
 
 def test_judge_replay_matches_the_archived_qnx_run():
@@ -25,7 +29,35 @@ def test_a_denial_claim_without_the_recorded_log_line_is_unconfirmed():
     run = Run(app="service", type_name="service_t", observed_workload_exit=0,
               enforced_workload_exit=0, blocked=True, denials=["DENIED check"])
     assert "Recorded denial not confirmed" in recorded_check(run)
-from tether.tighten import Grant
+
+
+@pytest.mark.parametrize("output_kind", ["same", "symlink", "hardlink"])
+def test_replay_generator_cannot_overwrite_its_archive(tmp_path, output_kind):
+    archive = tmp_path / "archive.html"
+    source = (Path(__file__).resolve().parents[1] / "web/report.html").read_bytes()
+    archive.write_bytes(source)
+    output = archive if output_kind == "same" else tmp_path / "output.html"
+    if output_kind == "symlink":
+        output.symlink_to(archive)
+    elif output_kind == "hardlink":
+        os.link(archive, output)
+    result = subprocess.run(
+        [sys.executable, "-m", "tether.recorded_explorer", str(archive), str(output)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "same file" in result.stderr
+    assert archive.read_bytes() == source
+
+
+def test_replay_matches_a_denial_at_the_workload_snapshot_boundary():
+    denial = "DENIED check /dev/example: Operation not permitted"
+    run = Run(app="service", type_name="service_t", observed_workload_exit=0,
+              enforced_workload_exit=0, blocked=True, denials=[denial],
+              enforced_workload_log="workload finished", sandboxed_log=f"workload finished{denial}\n")
+    assert "Recorded denial found" in recorded_check(run)
+    run.enforced_workload_log = run.sandboxed_log
+    assert "Recorded denial not confirmed" in recorded_check(run)
 
 
 def test_render_embeds_run_safely():

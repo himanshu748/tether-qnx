@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tether Policy Explorer · telemetry_t</title>
+<style>
+:root { color-scheme:dark; font:16px/1.5 system-ui,sans-serif; color:#e5edf8; background:#0a101b }
+* { box-sizing:border-box } body { margin:0 }
+main { width:min(72rem,100%); margin:auto; padding:clamp(1rem,4vw,3rem) }
+header { border-bottom:1px solid #3d536d; padding-bottom:1rem }
+h1 { font-size:clamp(2rem,6vw,4rem); margin:.2rem 0 } h2 { margin:1.4rem 0 .55rem }
+p { margin:.45rem 0 } .eyebrow { letter-spacing:.12em; text-transform:uppercase; color:#9ac5ff }
+.muted { color:#b5c4d7 } .graph { display:flex; flex-wrap:wrap; align-items:flex-start; gap:1rem }
+.source,details,.graph li { background:#142136; border:1px solid #405a7b; border-radius:.6rem }
+.source { padding:.8rem; margin:0; font-weight:bold; color:#a9d1ff; overflow-wrap:anywhere }
+.graph ul { display:grid; gap:.45rem; padding:0; margin:0; list-style:none }
+.graph li { display:flex; gap:.7rem; padding:.6rem; overflow-wrap:anywhere }
+.graph span { color:#9ac5ff } .delta { display:grid; gap:.65rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr)); align-items:start }
+details { padding:.7rem } summary { font-weight:700; cursor:pointer } summary span { margin-left:.3rem }
+summary:focus-visible { outline:2px solid #9ac5ff; outline-offset:3px }
+.removed summary { color:#ffb19f } .added summary { color:#94e5bd }
+.delta ul { padding-left:1.25rem } li+li { margin-top:.45rem }
+code { white-space:pre-wrap; overflow-wrap:anywhere }
+</style></head>
+<body><main>
+<header><p class="eyebrow">Tether · offline policy inspection</p>
+<h1>Policy Explorer</h1><p><strong>telemetry_t</strong> · Candidate from the archived QNX report</p>
+<p class="muted">Parsed statements only. This does not establish effective permissions or run QNX.</p></header>
+<section aria-labelledby="recorded-title"><h2 id="recorded-title">Recorded enforcement check</h2><p><strong>Recorded denial found</strong> · telemetryd · qnx800-qemu-x86_64</p><p>Replay only. No new QNX boot or permission check ran.</p><p>Observed / enforced workload exit codes: 0, 0.</p><blockquote><code>DENIED check /dev/tether-check: Operation not permitted</code></blockquote><p class="muted">The verdict comes from the archived run and its log, not from the graph. The graph shows only the selected app policy, not the full effective system policy.</p></section>
+<section aria-labelledby="graph-title"><h2 id="graph-title">Allowed-type graph</h2>
+<p class="muted">Outgoing class, typed ability, attach and spawn-default references in the candidate.</p>
+<div class="graph"><p class="source">telemetry_t</p><ul><li><span aria-hidden="true">→</span><div><strong>pipe_t</strong><br>channel_connect</div></li></ul></div></section>
+<section aria-labelledby="delta-title"><h2 id="delta-title">Policy delta</h2><p>No observed policy supplied. Retained, removed, and added entries cannot be determined.</p></section>
+</main></body></html>

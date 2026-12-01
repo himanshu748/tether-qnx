@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from html import escape
 
+from .report import Run
 from .secpol import AbilityRule, AttachRule, ClassRule, Policy
 from .tighten import policy_delta
 
@@ -38,8 +39,29 @@ def type_edges(policy: Policy, subject: str, observed: Policy | None = None) -> 
     return {target: sorted(labels) for target, labels in sorted(edges.items())}
 
 
+def recorded_check(run: Run) -> str:
+    logged_denials = [line for line in run.denials if line in run.sandboxed_log.splitlines()]
+    confirmed = run.verification == "denial-recorded" and bool(logged_denials)
+    verdict = "Recorded denial found" if confirmed else "Recorded denial not confirmed"
+    exits = ", ".join(
+        str(code) if code is not None else "unavailable"
+        for code in (run.observed_workload_exit, run.enforced_workload_exit)
+    )
+    lines = "\n".join(logged_denials) or "No matching application-log lines."
+    return (
+        '<section aria-labelledby="recorded-title"><h2 id="recorded-title">Recorded enforcement check</h2>'
+        f'<p><strong>{escape(verdict)}</strong> · {escape(run.app)} · {escape(run.image)}</p>'
+        '<p>Replay only. No new QNX boot or permission check ran.</p>'
+        f'<p>Observed / enforced workload exit codes: {exits}.</p>'
+        f'<blockquote><code>{escape(lines)}</code></blockquote>'
+        '<p class="muted">The verdict comes from the archived run and its log, not from the graph. '
+        'The graph shows only the selected app policy, not the full effective system policy.</p></section>'
+    )
+
+
 def render_explorer(
-    candidate: Policy, subject: str, source: str, observed: Policy | None = None,
+    candidate: Policy, subject: str, source: str, observed: Policy | None = None, *,
+    run: Run | None = None,
 ) -> str:
     edges = type_edges(candidate, subject, observed)
     graph = "".join(
@@ -90,6 +112,7 @@ code {{ white-space:pre-wrap; overflow-wrap:anywhere }}
 <header><p class="eyebrow">Tether · offline policy inspection</p>
 <h1>Policy Explorer</h1><p><strong>{escape(subject)}</strong> · {escape(source)}</p>
 <p class="muted">Parsed statements only. This does not establish effective permissions or run QNX.</p></header>
+{recorded_check(run) if run is not None else ""}
 <section aria-labelledby="graph-title"><h2 id="graph-title">Allowed-type graph</h2>
 <p class="muted">Outgoing class, typed ability, attach and spawn-default references in the candidate.</p>
 {graph}</section>

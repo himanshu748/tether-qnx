@@ -1,9 +1,30 @@
 import json
 import re
+from pathlib import Path
 
 import pytest
 
+from tether.explorer import recorded_check
+from tether.recorded_explorer import render_archived_explorer
 from tether.report import Run, render
+
+
+def test_judge_replay_matches_the_archived_qnx_run():
+    root = Path(__file__).resolve().parents[1]
+    report = (root / "web/report.html").read_text()
+    page = render_archived_explorer(report)
+    assert page == (root / "web/policy-replay.html").read_text()
+    assert "Recorded denial found" in page
+    assert "DENIED check /dev/tether-check: Operation not permitted" in page
+    assert "Observed / enforced workload exit codes: 0, 0" in page
+    assert "pipe_t" in page
+    assert "Replay only. No new QNX boot or permission check ran." in page
+
+
+def test_a_denial_claim_without_the_recorded_log_line_is_unconfirmed():
+    run = Run(app="service", type_name="service_t", observed_workload_exit=0,
+              enforced_workload_exit=0, blocked=True, denials=["DENIED check"])
+    assert "Recorded denial not confirmed" in recorded_check(run)
 from tether.tighten import Grant
 
 

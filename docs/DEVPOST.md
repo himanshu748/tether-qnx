@@ -40,6 +40,11 @@ normal-workload lines match across the two output logs.
 
 ## Explore a saved policy
 
+Open the landing page’s **Replay the recorded QNX denial** to see the archived
+application log verdict alongside the app policy graph, without starting QNX.
+Regenerate this self-contained page with
+`python -m tether.recorded_explorer web/report.html web/policy-replay.html`.
+
 The offline **Policy explorer** turns a saved `run.json` or policy file into a standalone HTML view of outgoing type relationships. Supply an observed policy to see retained, removed and added entries. The explorer reads saved files; it does not run QNX or verify effective permissions.
 
 ## How we built it

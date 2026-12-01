@@ -82,6 +82,7 @@ def cmd_explore(a: argparse.Namespace) -> int:
     from .explorer import render_explorer
     from .report import Run
     try:
+        run = None
         observed = _read_policy(a.observed) if a.observed else None
         if a.run:
             if a.type:
@@ -97,7 +98,7 @@ def cmd_explore(a: argparse.Namespace) -> int:
         policies = (candidate,) if observed is None else (candidate, observed)
         if not any(selected in policy.types or policy.rules_for(selected) for policy in policies):
             raise ValueError(f"selected type is absent from the supplied policies: {selected}")
-        html = render_explorer(candidate, selected, source, observed)
+        html = render_explorer(candidate, selected, source, observed, run=run)
         with Path(a.output).open("x", encoding="utf-8") as output:
             output.write(html)
     except (OSError, ValueError) as error:

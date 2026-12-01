@@ -2,7 +2,7 @@ from unittest.mock import Mock, call
 
 import pytest
 
-from tether.pipeline import AppSpec, check_refused, run
+from tether.pipeline import AppSpec, Exercise, check_refused, run
 from tether.qemu import Vm
 from tether.target import Target
 
@@ -38,10 +38,10 @@ def test_check_only_reads_new_output_after_the_workload(monkeypatch):
     monkeypatch.setattr("tether.pipeline.time.sleep", lambda _: None)
     app = AppSpec("telemetryd", "telemetry_t", "workload.sh", "check.sh")
     remote = dict(binary="/tmp/telemetryd", workload="/tmp/workload.sh", check="/tmp/check.sh")
-    output, status, check_status, check_output = _exercise(Target(), app, remote, verify=True)
-    assert (output, status, check_status) == (workload + check, 0, 0)
-    assert check_output == check
-    assert check_refused(check_output)[1] is True
+    assert _exercise(Target(), app, remote) == Exercise(workload, 0, workload)
+    result = _exercise(Target(), app, remote, verify=True)
+    assert result == Exercise(workload, 0, workload + check, 0, check)
+    assert check_refused(result.check_log)[1] is True
 
 
 @pytest.mark.parametrize("phase", ["open", "secure"])
@@ -53,7 +53,7 @@ def test_run_stops_vm_on_failure(tmp_path, monkeypatch, phase, operation):
     app = AppSpec("telemetryd", "telemetry_t", "workload.sh", "check.sh")
     error = RuntimeError(f"{phase} {operation} failed")
     monkeypatch.setattr("tether.pipeline._deploy", Mock())
-    exercise = Mock(return_value=("", 0, None, ""))
+    exercise = Mock(return_value=Exercise("", 0, ""))
     monkeypatch.setattr("tether.pipeline._exercise", exercise)
     monkeypatch.setattr("tether.pipeline.compile_policy", Mock())
     operation_mock = vm.boot if operation == "boot" else exercise
@@ -70,3 +70,26 @@ def test_run_stops_vm_on_failure(tmp_path, monkeypatch, phase, operation):
         expected += [call.build("secure", str(tmp_path / "system.secpol")), call.boot(target),
                      call.stop()]
     assert vm.mock_calls == expected
+
+
+def test_run_keeps_workload_log_drift_separate_from_a_recorded_denial(tmp_path, monkeypatch):
+    import json
+
+    vm = Mock(spec=Vm)
+    target = Mock(spec=Target)
+    target.cat.return_value = "type telemetry_t; allow telemetry_t self:ability { pathspace };"
+    app = AppSpec("telemetryd", "telemetry_t", "workload.sh", "check.sh")
+    denial = "DENIED check /dev/tether-check: Operation not permitted\n"
+    monkeypatch.setattr("tether.pipeline._deploy", Mock())
+    monkeypatch.setattr("tether.pipeline.compile_policy", Mock())
+    monkeypatch.setattr("tether.pipeline._exercise", Mock(side_effect=[
+        Exercise("observed\n", 0, "observed\n"),
+        Exercise("enforced\n", 0, "enforced\n" + denial, 0, denial),
+    ]))
+
+    result = run(vm, target, app, [], tmp_path)
+    data = json.loads((tmp_path / "run.json").read_text())
+    assert result.verification == "denial-recorded"
+    assert data["workload_log_comparison"] == "different"
+    assert data["enforced_workload_log"] == "enforced\n"
+    assert data["sandboxed_log"] == "enforced\n" + denial

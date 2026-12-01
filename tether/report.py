@@ -24,6 +24,8 @@ class Run:
     blocked: bool = False
     observed_workload_exit: int | None = None
     enforced_workload_exit: int | None = None
+    observed_workload_log: str | None = None
+    enforced_workload_log: str | None = None
 
     @property
     def verification(self) -> str:
@@ -37,6 +39,10 @@ class Run:
     def to_json(self) -> str:
         d = asdict(self)
         d["verification"] = self.verification
+        before, after = self.observed_workload_log, self.enforced_workload_log
+        d["workload_log_comparison"] = (
+            "unavailable" if not before or not after else "match" if before == after else "different"
+        )
         return json.dumps(d, indent=2)
 
 

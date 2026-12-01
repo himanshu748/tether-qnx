@@ -68,7 +68,13 @@ tether tighten observed.secpol --type telemetry_t --unused unused.secpol \
 `tether run` exits 0 only when the workload exits 0 on both boots, the check
 script exits 0, and the app logs one permission denial for the check.
 Both workload exit codes and the recorded verification state are in
-`run.json`. Your app needs a workload script that drives its normal behaviour
+`run.json`. New reports also compare the observed and enforced application-log
+snapshots taken after the workload and before the permission check. A match is
+exact recorded text, not proof of equivalent behaviour. A difference is shown
+separately and does not change the exit verdict. The historical report linked
+above is unchanged.
+
+Your app needs a workload script that drives its normal behaviour
 and a check script that asks for one fixed permission the workload never uses.
 The check script must exit 0 and the app must log one `DENIED check ...` line
 after the workload. The workload only covers what you exercise, so review the

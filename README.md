@@ -1,5 +1,9 @@
 # Tether
 
+Generate and test least-privilege policy for a QNX workload.
+[Replay the recorded QNX denial](https://himanshu748.github.io/tether-qnx/).
+[Judge proof and limits](PROOF.md).
+
 Least-privilege QNX security policies, written from what your app actually does.
 
 Tether runs an application on QNX OS 8.0 (in QEMU) under `secpolgenerate`, records

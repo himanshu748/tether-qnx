@@ -58,7 +58,7 @@ footer{padding:12vh 24px 48px;color:var(--mute);font-size:14px;display:flex;just
     <div class="eyebrow">QNX OS 8.0 · Developer tooling</div>
     <h1>Give every QNX process <em>only what it uses.</em></h1>
     <p class="lede">Tether records the abilities, channels and paths a QNX workload uses, writes a reviewable policy, and checks the workload again on a secure boot.</p>
-    <div class="cta"><a class="btn p" href="policy-replay.html">Replay the recorded QNX denial</a><a class="btn s" href="report.html">Open the original QNX report</a></div>
+    <div class="cta"><a class="btn p" href="#judge-evidence">See evidence by judging criterion</a><a class="btn s" href="policy-replay.html">Replay the recorded QNX denial</a><a class="btn s" href="report.html">Open the original QNX report</a></div>
   </div>
   <div class="term reveal"><div class="bar"><b></b><b></b><b></b></div><pre>QNX 8.0 run in QEMU
 <span>Application</span>              telemetryd
@@ -67,6 +67,37 @@ footer{padding:12vh 24px 48px;color:var(--mute);font-size:14px;display:flex;just
 <span>Workload exit codes</span>      0 observed, 0 enforced
 <span>Permission check</span>         /dev/tether-check refused</pre></div>
   <p class="sub">The report holds the output of a real QNX 8.0 run. The offline policy diff runs on the host with synthetic inputs.</p>
+
+  <section class="reveal" id="judge-evidence" aria-labelledby="judge-evidence-title">
+    <h2 id="judge-evidence-title">QNX judging criteria: evidence and limits</h2>
+    <p class="sub">One archived QNX 8.0 x86-64 run in QEMU. The replay reads saved evidence; it does not boot QNX or run a new check. <a href="https://qnx.devpost.com/rules">Official criteria</a></p>
+    <div class="split">
+      <article class="panel">
+        <h3>Technological Implementation</h3>
+        <p>The same telemetry workload exited 0 on the observed and secure boots. Five normal output lines appear in both logs, and the secure run refused the separate resource-manager check.</p>
+        <p><a href="report.html#workload-status">Compare the original workload logs</a> · <a href="https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/README.md#use">Archived QNX build instructions</a></p>
+        <p><strong>Limit:</strong> One emulated target and one workload.</p>
+      </article>
+      <article class="panel">
+        <h3>Design</h3>
+        <p>Follow the recorded denial from the application log to the candidate policy graph, then inspect the generated policy in the original report.</p>
+        <p><a href="policy-replay.html#recorded-title">Open the no-login replay</a> · <a href="report.html#policy">Read the generated policy</a></p>
+        <p><strong>Limit:</strong> The graph is a review aid, not an effective-permissions audit.</p>
+      </article>
+      <article class="panel">
+        <h3>Potential Impact</h3>
+        <p>A QNX telemetry service can keep its normal observed behavior under a narrower policy. That gives embedded teams a reviewable starting point instead of granting broad abilities to a service running as root.</p>
+        <p><a href="report.html#grants">Inspect the granted abilities</a> · <a href="report.html#withheld">See what was withheld</a></p>
+        <p><strong>Limit:</strong> No field adoption, real-time latency measurements, or safety certification is claimed.</p>
+      </article>
+      <article class="panel">
+        <h3>Innovation &amp; AI Creativity</h3>
+        <p>Tether turns observed QNX policy usage into a per-type candidate, then pairs the normal rerun with a separate denied resource-manager check.</p>
+        <p><a href="report.html#denials">Inspect the denied check</a> · <a href="https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/qnx/demo/check.sh">Read the archived check script</a></p>
+        <p><strong>Limit:</strong> Deterministic policy processing; no AI is claimed.</p>
+      </article>
+    </div>
+  </section>
 
   <section class="reveal" id="how">
     <h2>Observe. Tighten. Enforce. Verify.</h2>

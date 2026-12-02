@@ -24,7 +24,9 @@ that tries to set up a test resource manager at `/dev/tether-check`. The
 enforced log contains the same five normal-workload lines as the observed log.
 Use the browser's **Save page as** command on the self-contained report to
 inspect it offline. See the
-[judge evidence and replay scope](docs/DEVPOST.md#judge-evidence).
+[QNX criterion-by-criterion evidence map](web/index.html#judge-evidence) and
+[judge evidence and replay scope](docs/DEVPOST.md#judge-evidence). To open the
+map offline, open `web/index.html` from a checkout and choose **See evidence by judging criterion**.
 The [Devpost project](https://devpost.com/software/tether-rnav8q) was submitted
 to the [QNX Global Hackathon](https://qnx.devpost.com/).
 

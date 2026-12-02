@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -23,6 +24,31 @@ def test_judge_replay_matches_the_archived_qnx_run():
     assert "Observed / enforced workload exit codes: 0, 0" in page
     assert "pipe_t" in page
     assert "Replay only. No new QNX boot or permission check ran." in page
+
+
+def test_judge_criteria_link_to_local_evidence_and_state_their_limits():
+    root = Path(__file__).resolve().parents[1]
+    web = root / "web"
+    page = (web / "index.html").read_text()
+    evidence = page.split('id="judge-evidence"', 1)[1].split("</section>", 1)[0]
+    cards = re.findall(r"<article.*?</article>", evidence, re.S)
+    assert [re.search(r"<h3>(.*?)</h3>", card)[1] for card in cards] == [
+        "Technological Implementation", "Design", "Potential Impact", "Innovation &amp; AI Creativity",
+    ]
+    for card in cards:
+        assert "<strong>Limit:</strong>" in card
+        links = [urlsplit(href) for href in re.findall(r'href="([^"]+)"', card)]
+        local_links = [link for link in links if not link.scheme]
+        assert local_links
+        for link in local_links:
+            assert f'id="{link.fragment}"' in (web / link.path).read_text()
+    assert 'href="report.html#workload-logs">Compare the original workload logs' in cards[0]
+    report = (web / "report.html").read_text()
+    logs = report.split('id="workload-logs"', 1)[1].split("</section>", 1)[0]
+    assert 'id="baseline"' in logs and 'id="sandboxed"' in logs
+    readme = (root / "README.md").read_text()
+    assert "[QNX criterion-by-criterion evidence map](#qnx-judging-evidence)" in readme
+    assert "\n## QNX judging evidence\n" in readme
 
 
 def test_a_denial_claim_without_the_recorded_log_line_is_unconfirmed():

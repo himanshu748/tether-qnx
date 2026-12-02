@@ -24,9 +24,21 @@ that tries to set up a test resource manager at `/dev/tether-check`. The
 enforced log contains the same five normal-workload lines as the observed log.
 Use the browser's **Save page as** command on the self-contained report to
 inspect it offline. See the
+[QNX criterion-by-criterion evidence map](#qnx-judging-evidence) and
 [judge evidence and replay scope](docs/DEVPOST.md#judge-evidence).
 The [Devpost project](https://devpost.com/software/tether-rnav8q) was submitted
 to the [QNX Global Hackathon](https://qnx.devpost.com/).
+
+## QNX judging evidence
+
+| [Official criterion](https://qnx.devpost.com/rules) | Evidence and scope |
+|---|---|
+| Technological Implementation | [Observed and enforced workload logs](https://tether-qnx.vercel.app/report.html#baseline) from one QNX 8.0 run in QEMU. |
+| Design | [Generated policy](https://tether-qnx.vercel.app/report.html#policy) in the report that accompanies the workload and denial. The offline graph is not an effective-permissions audit. |
+| Potential Impact | [Withheld abilities](https://tether-qnx.vercel.app/report.html#withheld) illustrate a narrower starting policy for an embedded service, not field adoption or real-time performance. |
+| Innovation & AI Creativity | [Recorded denial](https://tether-qnx.vercel.app/report.html#denials) pairs an enforced rerun with a separate resource-manager check. No AI is claimed. |
+
+For the browser walkthrough offline, open `web/index.html` from a checkout and choose **See evidence by judging criterion**.
 
 ## Try the policy diff offline
 

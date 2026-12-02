@@ -18,7 +18,7 @@ secpolgenerate       minus unused   --secpol=secure         + check    run.json
 ```
 
 [Open the rendered QNX 8.0 report](https://tether-qnx.vercel.app/report.html) ·
-[Inspect the archived report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html) ·
+[Inspect the archived report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html?plain=1) ·
 [Watch the submitted demo](https://youtu.be/bvBi7DJer9o).
 
 The archived report records one QNX 8.0 x86-64 run in QEMU: three granted
@@ -64,7 +64,7 @@ attachment. It drops the unused `spawn` ability and omits the unrelated
 device attachment, and `added` is empty. The receipt compares parsed entries
 for the selected type, including individual ability ranges and class
 permissions. It does not resolve effective permissions or run anything on QNX.
-The [archived QNX report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html)
+The [archived QNX report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html?plain=1)
 contains the separate target-run evidence.
 
 ### Explore the policy delta

@@ -1,7 +1,7 @@
 # Tether
 
 Generate and test least-privilege policy for a QNX workload.
-[Replay the recorded QNX denial](https://himanshu748.github.io/tether-qnx/).
+[Replay the recorded QNX denial](https://tether-qnx.vercel.app/policy-replay.html).
 [Judge proof and limits](PROOF.md).
 
 Least-privilege QNX security policies, written from what your app actually does.

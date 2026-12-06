@@ -4,6 +4,8 @@
 
 **Category** Developer Tooling & Host Tools
 
+**Bonus prize focus:** Best Use of QNX-specific Technologies. [`pipeline.run()`](../tether/pipeline.py) observes `secpolgenerate` through the device files defined in [`target.py`](../tether/target.py), then calls [`compile_policy()` and `Vm.build()`](../tether/qemu.py) to compile the policy and boot QNX with `--secpol=secure`. On the guest, [`check_permission()`](../qnx/demo/telemetryd.c) attempts a fixed `resmgr_attach()` on `/dev/tether-check`, separate from the normal workload.
+
 **Status** [Submitted to the QNX Global Hackathon](https://devpost.com/software/tether-rnav8q).
 [Watch the submitted walkthrough](https://youtu.be/bvBi7DJer9o).
 
@@ -49,6 +51,8 @@ The offline **Policy explorer** turns a saved `run.json` or policy file into a s
 
 ## How we built it
 
+During the November 2–December 15, 2026 submission period, the project added the [host parser, narrowing CLI, QNX pipeline, and report on November 25](https://github.com/himanshu748/tether-qnx/commit/ca71848), then captured the fixed permission check in the [November 29 source and report snapshot](https://github.com/himanshu748/tether-qnx/tree/5312b72811a5682c724f868c0f8ee7e37e672067).
+
 The Python CLI drives an x86-64 QEMU target over SSH. The QNX SDP 8.0
 toolchain builds the demo service with `qcc`. The host can also narrow a
 previously exported policy offline.
@@ -71,6 +75,13 @@ reviewers a runnable synthetic input for the narrowing stage on Python 3.10
 or newer.
 
 ## Judge evidence
+
+| [Equally weighted criterion](https://qnx.devpost.com/rules) | What to review |
+| --- | --- |
+| Technological Implementation | The native `secpolgenerate` → `secpolcompile` → secure boot sequence and the archived observed/enforced logs below. |
+| Design | The [one-page report](https://tether-qnx.vercel.app/report.html) puts the policy, workload output, and denial together; the [browser replay](https://tether-qnx.vercel.app/policy-replay.html) needs no SDK. |
+| Potential Impact | Firmware teams can start a QNX service policy review from permissions a workload actually exercised. Coverage depends on the workload; the report is not an effective-permission audit. |
+| Innovation & AI Creativity | The enforced rerun pairs ordinary workload checks with a separate QNX resource-manager operation that should be refused. No AI feature is claimed. |
 
 | Path | What it verifies | Scope |
 | --- | --- | --- |

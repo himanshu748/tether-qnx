@@ -121,14 +121,18 @@ def parse(text: str) -> Policy:
     for s in _statements(text):
         if s.startswith("type "):
             pol.types += [t.strip() for t in s[5:].split(",")]
-        elif s.startswith("allow_attach "):
-            head, _, rest = s[len("allow_attach "):].partition(" ")
+        elif s == "allow_attach" or s.startswith("allow_attach "):
+            head, _, rest = s[len("allow_attach"):].strip().partition(" ")
             if rest.lstrip().startswith("{"):
                 paths, _, tail = rest.lstrip()[1:].partition("}")
-                ftype = tail.split()[0] if tail.split() else None
-                pol.rules += [AttachRule(head, x, ftype) for x in paths.split()]
+                paths, tail = paths.split(), tail.split()
+                if not paths or len(tail) > 1:
+                    raise ValueError(f"invalid allow_attach rule: {s}")
+                pol.rules += [AttachRule(head, x, tail[0] if tail else None) for x in paths]
             else:
                 parts = rest.split()
+                if not 1 <= len(parts) <= 2:
+                    raise ValueError(f"invalid allow_attach rule: {s}")
                 pol.rules.append(AttachRule(head, parts[0], parts[1] if len(parts) > 1 else None))
         elif (m := _ALLOW.match(s)) is not None:
             subject, target, klass, rest = m.groups()

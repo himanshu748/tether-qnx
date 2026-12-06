@@ -1,3 +1,8 @@
+from subprocess import CompletedProcess
+from unittest.mock import Mock
+
+import pytest
+
 from tether.target import Target, launch_cmd
 
 
@@ -17,3 +22,15 @@ def test_launch_runs_app_under_its_type():
     assert launch_cmd("/bin/telemetryd", "telemetry_t", "-d") == (
         "on -T telemetry_t /bin/telemetryd -d")
     assert launch_cmd("/tmp/my app", "app_t") == "on -T app_t '/tmp/my app'"
+
+
+def test_cat_distinguishes_an_empty_file_from_a_read_failure(monkeypatch):
+    target = Target()
+    path = "/dev/secpolgenerate/unused"
+    command = f"cat {path}"
+    remote = Mock(side_effect=[CompletedProcess(command, 0, "", ""),
+                               CompletedProcess(command, 1, "partial", "Permission denied\n")])
+    monkeypatch.setattr(target, "run", remote)
+    assert target.cat(path) == ""
+    with pytest.raises(RuntimeError, match=f"cannot read {path} on localhost: Permission denied"):
+        target.cat(path)

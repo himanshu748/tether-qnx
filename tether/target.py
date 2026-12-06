@@ -51,7 +51,11 @@ class Target:
                        check=True, timeout=self.timeout * 10)
 
     def cat(self, path: str) -> str:
-        return self.run(f"cat {shlex.quote(path)}", check=False).stdout
+        result = self.run(f"cat {shlex.quote(path)}", check=False)
+        if result.returncode:
+            raise RuntimeError(f"cannot read {path} on {self.host}: "
+                               f"{result.stderr.strip() or f'exit {result.returncode}'}")
+        return result.stdout
 
 
 def launch_cmd(binary: str, type_name: str, args: str = "") -> str:

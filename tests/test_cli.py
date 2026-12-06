@@ -85,6 +85,13 @@ def test_tighten_fails_on_unknown_type(tmp_path):
     assert main(["tighten", str(obs), "--type", "nope_t"]) == 1
 
 
+def test_tighten_reports_a_malformed_attach(tmp_path, capsys):
+    obs = tmp_path / "policy"
+    obs.write_text("type sensor_t;\nallow_attach sensor_t;\n")
+    assert main(["tighten", str(obs), "--type", "sensor_t"]) == 1
+    assert capsys.readouterr().err == f"Cannot read policy: {obs}: invalid allow_attach rule: allow_attach sensor_t\n"
+
+
 def test_tighten_receipt_identifies_exact_removed_ranges_and_permissions(tmp_path):
     observed, unused, summary = (tmp_path / name for name in ("observed", "unused", "receipt"))
     observed.write_text(

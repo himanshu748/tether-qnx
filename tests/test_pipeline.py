@@ -4,7 +4,7 @@ import pytest
 
 from tether.pipeline import AppSpec, Exercise, check_refused, run
 from tether.qemu import Vm
-from tether.target import Target
+from tether.target import ERRORS_DEV, POLICY_DEV, UNUSED_DEV, Target
 
 
 def test_check_refused_needs_a_denial_and_no_allowed_check():
@@ -77,7 +77,11 @@ def test_run_keeps_workload_log_drift_separate_from_a_recorded_denial(tmp_path, 
 
     vm = Mock(spec=Vm)
     target = Mock(spec=Target)
-    target.cat.return_value = "type telemetry_t; allow telemetry_t self:ability { pathspace };"
+    target.cat.side_effect = {
+        POLICY_DEV: "type telemetry_t; allow telemetry_t self:ability { pathspace };",
+        UNUSED_DEV: "",
+        ERRORS_DEV: "",
+    }.__getitem__
     app = AppSpec("telemetryd", "telemetry_t", "workload.sh", "check.sh")
     denial = "DENIED check /dev/tether-check: Operation not permitted\n"
     monkeypatch.setattr("tether.pipeline._deploy", Mock())
@@ -93,3 +97,20 @@ def test_run_keeps_workload_log_drift_separate_from_a_recorded_denial(tmp_path, 
     assert data["workload_log_comparison"] == "different"
     assert data["enforced_workload_log"] == "enforced\n"
     assert data["sandboxed_log"] == "enforced\n" + denial
+
+
+def test_run_stops_before_enforcing_if_the_unused_policy_cannot_be_read(tmp_path, monkeypatch):
+    vm = Mock(spec=Vm)
+    target = Mock(spec=Target)
+    target.cat.side_effect = ["type telemetry_t;", RuntimeError(f"cannot read {UNUSED_DEV}")]
+    app = AppSpec("telemetryd", "telemetry_t", "workload.sh", "check.sh")
+    monkeypatch.setattr("tether.pipeline._deploy", Mock())
+    monkeypatch.setattr("tether.pipeline._exercise", Mock())
+    compile_policy = Mock()
+    monkeypatch.setattr("tether.pipeline.compile_policy", compile_policy)
+
+    with pytest.raises(RuntimeError, match=f"cannot read {UNUSED_DEV}"):
+        run(vm, target, app, [], tmp_path)
+
+    assert vm.mock_calls == [call.build("open"), call.boot(target), call.stop()]
+    compile_policy.assert_not_called()

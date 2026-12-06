@@ -1,15 +1,16 @@
 # Tether
 
-Generate and test least-privilege policy for a QNX workload.
-[Replay the recorded QNX denial](https://tether-qnx.vercel.app/policy-replay.html).
-[Judge proof and limits](PROOF.md).
+Generate a least-privilege policy for a QNX service, then test it on an enforced QNX OS 8.0 boot. Tether uses QNX's native `secpolgenerate` and `secpolcompile` to turn the permissions a workload exercised into a reviewable candidate.
 
-Least-privilege QNX security policies, written from what your app actually does.
+[Recorded QNX replay](https://tether-qnx.vercel.app/policy-replay.html) · [Demo (1:40)](https://youtu.be/bvBi7DJer9o) · [Judge proof and limits](PROOF.md) · [Devpost](https://devpost.com/software/tether-rnav8q)
 
-Tether runs an application on QNX OS 8.0 (in QEMU) under `secpolgenerate`, records
-the abilities, channels and path attachments it really uses, and writes a security
-policy for that one type and nothing else. It then reboots QNX with that policy enforced, reruns the app
-with the same workload plus one fixed permission check, and shows in a report what QNX refused.
+## Verify in three steps
+
+1. [Compare the two QNX workload logs](https://tether-qnx.vercel.app/report.html#workload-logs). Five lines match, and the separate resource-manager check is denied on the enforced boot.
+2. [Generate a policy diff locally](#try-the-policy-diff-offline) with Python 3.10+. No SDK, VM, or account is needed; the inputs are synthetic.
+3. [Run the full loop](#use) with QNX SDP 8.0 and QEMU to capture your own report.
+
+Tether records abilities, channels, and path attachments for one QNX security type. It compiles a system policy with the selected type narrowed, reboots with enforcement enabled, and reruns the normal workload plus one fixed permission check.
 
 ```
 observe ──────────► tighten ──────► enforce ────────────► verify ──► report
@@ -18,8 +19,7 @@ secpolgenerate       minus unused   --secpol=secure         + check    run.json
 ```
 
 [Open the rendered QNX 8.0 report](https://tether-qnx.vercel.app/report.html) ·
-[Inspect the archived report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html?plain=1) ·
-[Watch the submitted demo](https://youtu.be/bvBi7DJer9o).
+[Inspect the pinned report source](https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html?plain=1).
 
 The archived report records one QNX 8.0 x86-64 run in QEMU: three granted
 abilities, 26 withheld entries from Tether's reference list, a zero workload
@@ -30,8 +30,6 @@ Use the browser's **Save page as** command on the self-contained report to
 inspect it offline. See the
 [QNX criterion-by-criterion evidence map](#qnx-judging-evidence) and
 [judge evidence and replay scope](docs/DEVPOST.md#judge-evidence).
-The [Devpost project](https://devpost.com/software/tether-rnav8q) was submitted
-to the [QNX Global Hackathon](https://qnx.devpost.com/).
 
 ## QNX judging evidence
 
@@ -46,13 +44,13 @@ For the browser walkthrough offline, open `web/index.html` from a checkout and c
 
 ## Try the policy diff offline
 
-Clone the repository and run the following from its root with Python 3.10 or
+From a checkout, run the following from its root with Python 3.10 or
 newer. The [synthetic policy excerpts](https://github.com/himanshu748/tether-qnx/tree/dbb828c38aca361da627c658402afef891a3b73b/examples/offline)
 let you run the same narrowing code used by the host tool without an SDK,
 VM, or account.
 
 ```sh
-python -m tether.cli tighten examples/offline/observed.secpol \
+python3 -m tether.cli tighten examples/offline/observed.secpol \
   --type sensor_t --unused examples/offline/unused.secpol \
   --json tether-offline.json
 ```
@@ -77,9 +75,9 @@ Generate a standalone HTML view from the same fixture (synthetic policy
 text, not target-run evidence):
 
 ```sh
-python -m tether.cli tighten examples/offline/observed.secpol \
+python3 -m tether.cli tighten examples/offline/observed.secpol \
   --type sensor_t --unused examples/offline/unused.secpol -o candidate.secpol
-python -m tether.cli explore --observed examples/offline/observed.secpol \
+python3 -m tether.cli explore --observed examples/offline/observed.secpol \
   --policy candidate.secpol --type sensor_t -o explorer.html
 ```
 
@@ -90,14 +88,16 @@ This compares the saved app policy, not the entire policy used to boot the
 VM. To compare the entire saved system policy, use `--policy system.secpol
 --type telemetry_t` instead. Without an observed policy the graph is shown
 but no delta is claimed. The explorer neither starts QNX nor verifies
-effective permissions.
+effective permissions. Use a new `-o` path if you regenerate the explorer; it does not overwrite an existing page.
 
 ## Use
 
-Needs QNX SDP 8.0 (free non-commercial licence), `qemu-system-x86_64`, and an ssh key.
+For a native QNX run, install QNX SDP 8.0 (free non-commercial licence), `qemu-system-x86_64`, `make`, the OpenSSH client, and Python 3.10+ with `venv` support. Tether's default VM setup reads `~/.ssh/id_ed25519.pub`; create that key first if it does not exist, and make the matching private key available to SSH.
 
 ```sh
-pip install -e .
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e .
 source ~/qnx800/qnxsdp-env.sh
 make -C qnx/demo                     # builds telemetryd with qcc
 
@@ -144,7 +144,10 @@ generated policy before adopting it.
 
 ## Tests
 
+Use a Python 3.10+ virtual environment; only the test runner needs installing for the host suite.
+
 ```sh
+python -m pip install pytest
 python -m pytest
 ```
 

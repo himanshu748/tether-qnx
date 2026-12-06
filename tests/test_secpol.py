@@ -50,6 +50,14 @@ def test_grouped_attach_expands():
     assert [(r.path, r.ftype) for r in pol.rules] == [("/dev/a", "dev_t"), ("/dev/b", "dev_t")]
 
 
+@pytest.mark.parametrize("rule", ["allow_attach;", "allow_attach sensor_t;",
+                                  "allow_attach sensor_t { };",
+                                  "allow_attach sensor_t /dev/sensor file_t extra;"])
+def test_malformed_attach_is_a_parse_error(rule):
+    with pytest.raises(ValueError, match="invalid allow_attach rule"):
+        parse(rule)
+
+
 @pytest.mark.parametrize(
     ("tail", "message"),
     [

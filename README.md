@@ -104,10 +104,6 @@ make -C qnx/demo                     # builds telemetryd with qcc
 # observe, tighten, enforce and verify on a fresh QEMU image (~1 minute with KVM)
 tether run qnx/demo/telemetryd --type telemetry_t \
   --workload qnx/demo/workload.sh --check qnx/demo/check.sh --out runs/telemetryd
-
-# offline: tighten a policy captured from /dev/secpolgenerate/policy
-tether tighten observed.secpol --type telemetry_t --unused unused.secpol \
-  -o telemetry_t.secpol --json run.json          # --system for the whole bootable policy
 ```
 
 `tether run` exits 0 only when the workload exits 0 on both boots, the check
@@ -118,6 +114,19 @@ snapshots taken after the workload and before the permission check. A match is
 exact recorded text, not proof of equivalent behaviour. A difference is shown
 separately and does not change the exit verdict. The historical report linked
 above is unchanged.
+
+To narrow the saved observation offline and write separate review files:
+
+```sh
+tether tighten runs/telemetryd/observed.secpol --type telemetry_t \
+  -o runs/telemetryd/offline-candidate.secpol --json runs/telemetryd/offline-delta.json
+```
+
+This command uses only the observed rules. If you separately captured
+`/dev/secpolgenerate/unused` during observation, pass it with `--unused`; the
+native run uses that input but does not save it. The run saves its narrowed
+app policy as `telemetry_t.secpol` and the policy it compiles as
+`system.secpol`.
 
 To rebuild a report from a saved run without the QNX SDK or a VM, run
 `tether report runs/telemetryd/run.json -o replay.html`. This recomputes the

@@ -74,6 +74,18 @@ The [offline policy diff](../README.md#try-the-policy-diff-offline) gives
 reviewers a runnable synthetic input for the narrowing stage on Python 3.10
 or newer.
 
+## What "withheld" means
+
+The 26 withheld entries come from a fixed checklist of 28 root process-manager abilities (`ROOT_ABILITIES` in `tether/cli.py`). They are the checklist abilities missing from the generated `telemetry_t` policy; the other two, `channel_connect` and `prot_exec`, were granted. They are not permissions observed in use and then removed.
+
+## Scope of the QNX evidence
+
+The archived report comes from commit `5312b72` (2026-11-29). Later changes are covered by host tests (`python -m pytest`) but have not yet been re-run on a QNX guest.
+
+## AI assistance
+
+Devin (Cognition) sessions wrote many of the pull requests (`devin/*` branches in the history), and OpenAI Codex assisted with report clarity and workload verification. All changes were reviewed and merged by the author. Tether does not use AI at runtime.
+
 ## Judge evidence
 
 | [Equally weighted criterion](https://qnx.devpost.com/rules) | What to review |

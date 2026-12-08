@@ -31,6 +31,14 @@ inspect it offline. See the
 [QNX criterion-by-criterion evidence map](#qnx-judging-evidence) and
 [judge evidence and replay scope](docs/DEVPOST.md#judge-evidence).
 
+### What "withheld" means
+
+"Withheld" is measured against a fixed checklist, not against observed behaviour. `ROOT_ABILITIES` in [`tether/cli.py`](tether/cli.py) names 28 QNX process-manager abilities that a root process would normally hold (for example `spawn`, `mem_phys`, `interrupt`, `reboot`). The report lists each of those the narrowed type does **not** hold. The 26 withheld entries in the archived report are those checklist abilities missing from `telemetry_t`'s generated policy; The other two checklist entries, `channel_connect` and `prot_exec`, appear among the three granted abilities. The withheld entries are not 26 separate permissions Tether saw the service use and then removed.
+
+### Which code produced the QNX evidence
+
+The archived report was produced by the code at commit [`5312b72`](https://github.com/himanshu748/tether-qnx/tree/5312b72811a5682c724f868c0f8ee7e37e672067) (2026-11-29). Later changes (PRs #13 to #23: separate workload/check evidence, log-snapshot comparison, malformed-rule reporting, offline explorer) are covered by the host test suite but have **not yet been re-run against a QNX guest**. A fresh `tether run` on current `main` needs QNX SDP 8.0 and QEMU; see [Use](#use).
+
 ## QNX judging evidence
 
 | [Official criterion](https://qnx.devpost.com/rules) | Evidence and scope |
@@ -159,6 +167,20 @@ Use a Python 3.10+ virtual environment; only the test runner needs installing fo
 python -m pip install pytest
 python -m pytest
 ```
+
+## Adding another target service
+
+The demo target `telemetryd` is intentionally small. To evaluate Tether on a service of your own, provide three things and pass them to `tether run`:
+
+1. The service binary built with `qcc` for x86-64.
+2. `--workload`: a script that drives the service's normal behaviour and exits 0 when it succeeds.
+3. `--check`: a script that triggers exactly one permission the workload never uses, and a service-side log line `DENIED check ...` when QNX refuses it.
+
+Review the generated policy before adopting it: a workload only covers what it exercises.
+
+## AI assistance
+
+AI coding tools assisted development: Devin (Cognition) sessions wrote many of the pull requests (`devin/*` branches and Devin co-author lines in the history), and OpenAI Codex assisted with report clarity and workload verification. All changes were reviewed and merged by the author. Tether does not use AI at runtime.
 
 ## License
 

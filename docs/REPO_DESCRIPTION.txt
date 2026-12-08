@@ -1,0 +1,1 @@
+Least-privilege QNX 8.0 security policies generated from an observed workload with secpolgenerate, enforced with secpolcompile on a --secpol=secure boot, and checked with a fixed permission test and report

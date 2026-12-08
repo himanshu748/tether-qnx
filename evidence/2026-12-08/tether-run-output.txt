@@ -1,0 +1,9 @@
+observe   building QNX image with secpolgenerate (--secpol=open)
+tighten   least-privilege rules for telemetry_t
+enforce   booting QNX with the policy enforced (--secpol=secure)
+verify    rerunning workload, then the fixed permission check
+verdict   denial-recorded · runs/telemetryd/report.html
+
+real	1m2.347s
+user	0m2.161s
+sys	0m2.389s

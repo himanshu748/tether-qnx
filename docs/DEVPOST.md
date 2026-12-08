@@ -80,7 +80,7 @@ The 26 withheld entries come from a fixed checklist of 28 root process-manager a
 
 ## Scope of the QNX evidence
 
-The archived report comes from commit `5312b72` (2026-11-29). Later changes are covered by host tests (`python -m pytest`) but have not yet been re-run on a QNX guest.
+The archived report comes from commit `5312b72` (2026-11-29). A fresh `tether run` on `main` (`ecca0b4`) was captured on 2026-12-08 (QNX SDP 8.0.0, QEMU 10.0.13, software emulation): verdict `denial-recorded`, workload exit 0 on both boots, matching logs, one denial. Raw outputs are in `evidence/2026-12-08/`. Host tests (`python -m pytest`) also cover the later changes.
 
 ## AI assistance
 

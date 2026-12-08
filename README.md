@@ -37,7 +37,7 @@ inspect it offline. See the
 
 ### Which code produced the QNX evidence
 
-The archived report was produced by the code at commit [`5312b72`](https://github.com/himanshu748/tether-qnx/tree/5312b72811a5682c724f868c0f8ee7e37e672067) (2026-11-29). Later changes (PRs #13 to #23: separate workload/check evidence, log-snapshot comparison, malformed-rule reporting, offline explorer) are covered by the host test suite but have **not yet been re-run against a QNX guest**. A fresh `tether run` on current `main` needs QNX SDP 8.0 and QEMU; see [Use](#use).
+The archived report was produced by the code at commit [`5312b72`](https://github.com/himanshu748/tether-qnx/tree/5312b72811a5682c724f868c0f8ee7e37e672067) (2026-11-29). Later changes (PRs #13 to #23: separate workload/check evidence, log-snapshot comparison, malformed-rule reporting, offline explorer) were re-run against a QNX guest on 2026-12-08: `tether run` on `main` at commit `ecca0b4` (QNX SDP 8.0.0, QNX OS 8.0.0 in QEMU 10.0.13 under software emulation, since the build host had no working KVM) ended with verdict `denial-recorded`, both workload exit codes 0, the observed and enforced workload logs matching (five lines), 3 grants, 26 withheld reference entries, and the `/dev/tether-check` denial. The raw outputs are in [`evidence/2026-12-08/`](evidence/2026-12-08/) (`run.json`, `report.html`, policies, `tether-run-output.txt`, `enforced-boot-console.txt`). The historical report linked above is unchanged.
 
 ## QNX judging evidence
 

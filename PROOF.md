@@ -2,7 +2,7 @@
 
 Generate and test least-privilege policy for a QNX workload.
 
-[Replay the recorded QNX denial](https://tether-qnx.vercel.app/policy-replay.html) · [Peer review findings](https://tether-qnx.vercel.app/review.html) · [Walkthrough with peer review (1:57)](https://tether-qnx.vercel.app/media/tether-walkthrough.mp4).
+[Replay the recorded QNX denial](https://tether-qnx.vercel.app/policy-replay.html) · [Peer review findings](https://tether-qnx.vercel.app/review.html) · [Walkthrough with peer review (1:57)](https://youtu.be/ncAVdDHP8Ds).
 
 | Claim | Evidence | How to verify |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 Generate a least-privilege policy for a QNX service, then test it on an enforced QNX OS 8.0 boot. Tether uses QNX's native `secpolgenerate` and `secpolcompile` to turn the permissions a workload exercised into a reviewable candidate.
 
-[Recorded QNX replay](https://tether-qnx.vercel.app/policy-replay.html) · [Demo (1:40)](https://youtu.be/bvBi7DJer9o) · [Judge proof and limits](PROOF.md) · [Devpost](https://devpost.com/software/tether-rnav8q)
+[Recorded QNX replay](https://tether-qnx.vercel.app/policy-replay.html) · [Demo (1:40)](https://youtu.be/bvBi7DJer9o) · [Walkthrough with peer review (1:57)](https://tether-qnx.vercel.app/media/tether-walkthrough.mp4) · [Judge proof and limits](PROOF.md) · [Devpost](https://devpost.com/software/tether-rnav8q)
 
 ## Verify in three steps
 

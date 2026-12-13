@@ -7,7 +7,7 @@
 **Bonus prize focus:** Best Use of QNX-specific Technologies. [`pipeline.run()`](../tether/pipeline.py) observes `secpolgenerate` through the device files defined in [`target.py`](../tether/target.py), then calls [`compile_policy()` and `Vm.build()`](../tether/qemu.py) to compile the policy and boot QNX with `--secpol=secure`. On the guest, [`check_permission()`](../qnx/demo/telemetryd.c) attempts a fixed `resmgr_attach()` on `/dev/tether-check`, separate from the normal workload.
 
 **Status** [Submitted to the QNX Global Hackathon](https://devpost.com/software/tether-rnav8q).
-[Watch the updated 1:57 walkthrough with peer review](https://tether-qnx.vercel.app/media/tether-walkthrough.mp4) · [Earlier YouTube demo (1:40)](https://youtu.be/bvBi7DJer9o).
+[Watch the 1:57 walkthrough with peer review on YouTube](https://youtu.be/ncAVdDHP8Ds) · [Earlier YouTube demo (1:40)](https://youtu.be/bvBi7DJer9o).
 
 ## Inspiration
 
@@ -137,8 +137,10 @@ Multi-type policies and automated review of generated policy diffs.
 - Recorded denial replay: https://tether-qnx.vercel.app/policy-replay.html
 - Archived report: https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html
 - Submitted Devpost project: https://devpost.com/software/tether-rnav8q
-- Updated walkthrough with peer review (1:57, ready for YouTube): https://tether-qnx.vercel.app/media/tether-walkthrough.mp4
-- Earlier submitted YouTube walkthrough (1:40): https://youtu.be/bvBi7DJer9o
+- Walkthrough with peer review (YouTube, 1:57, Devpost video): https://youtu.be/ncAVdDHP8Ds
+- Live showcase: https://tether-qnx.vercel.app/
+- Release v1.0.0: https://github.com/himanshu748/tether-qnx/releases/tag/v1.0.0
+- Earlier YouTube walkthrough (1:40): https://youtu.be/bvBi7DJer9o
 
 ## Video chapters (`web/media/tether-walkthrough.mp4`, 1:57)
 

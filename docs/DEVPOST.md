@@ -7,7 +7,7 @@
 **Bonus prize focus:** Best Use of QNX-specific Technologies. [`pipeline.run()`](../tether/pipeline.py) observes `secpolgenerate` through the device files defined in [`target.py`](../tether/target.py), then calls [`compile_policy()` and `Vm.build()`](../tether/qemu.py) to compile the policy and boot QNX with `--secpol=secure`. On the guest, [`check_permission()`](../qnx/demo/telemetryd.c) attempts a fixed `resmgr_attach()` on `/dev/tether-check`, separate from the normal workload.
 
 **Status** [Submitted to the QNX Global Hackathon](https://devpost.com/software/tether-rnav8q).
-[Watch the submitted walkthrough](https://youtu.be/bvBi7DJer9o).
+[Watch the updated 1:57 walkthrough with peer review](https://tether-qnx.vercel.app/media/tether-walkthrough.mp4) · [Earlier YouTube demo (1:40)](https://youtu.be/bvBi7DJer9o).
 
 ## Inspiration
 
@@ -39,6 +39,10 @@ The [archived report](https://github.com/himanshu748/tether-qnx/blob/5312b72811a
 reference list, workload exit code 0 on both boots, and one denial:
 `DENIED check /dev/tether-check: Operation not permitted`. Five
 normal-workload lines match across the two output logs.
+
+## Peer review: which grants to check first
+
+`secpolgenerate` grants every ability a service exercised, so someone still has to audit the generated policy. `tether review` learns from the QNX-generated policy itself, with no labels, no cloud, and no API key: it compares each security type with its 5 closest peers by Jaccard similarity and scores each grant by `ability risk (1–3) × share of similarity-weighted peers that do not hold it`. On the 2026-12-08 QNX OS 8.0.0 guest policy (`evidence/2026-12-08/observed.secpol`, 25 types), it ranked `pci_server_t` (`mem_peer`, 3.0), `qconn_t` (`xprocess_debug`, 3.0), `sshd_t` (`gain_priv`, 3.0), and `io_usb_t` (`xprocess_mem_read`, 2.4) first, while the narrowed `telemetry_t` service had 0 findings ([interactive review page](https://tether-qnx.vercel.app/review.html)).
 
 ## Explore a saved policy
 
@@ -80,7 +84,7 @@ The 26 withheld entries come from a fixed checklist of 28 root process-manager a
 
 ## Scope of the QNX evidence
 
-The archived report comes from commit `5312b72` (2026-11-29). A fresh `tether run` on `main` (`ecca0b4`) was captured on 2026-12-08 (QNX SDP 8.0.0, QEMU 10.0.13, software emulation): verdict `denial-recorded`, workload exit 0 on both boots, matching logs, one denial. Raw outputs are in `evidence/2026-12-08/`. Host tests (`python -m pytest`) also cover the later changes.
+The archived report comes from commit `5312b72` (2026-11-29). A fresh `tether run` on `main` (`ecca0b4`) was captured on 2026-12-08 (QNX SDP 8.0.0, QEMU 10.0.13, software emulation): verdict `denial-recorded`, workload exit 0 on both boots, matching logs, one denial. Raw outputs are in `evidence/2026-12-08/`. 75 host tests (`python -m pytest`) also cover the later changes, including `tether review`.
 
 ## AI assistance
 
@@ -129,15 +133,19 @@ Multi-type policies and automated review of generated policy diffs.
 
 - Repository: https://github.com/himanshu748/tether-qnx
 - Rendered report: https://tether-qnx.vercel.app/report.html
+- Peer review page: https://tether-qnx.vercel.app/review.html
+- Recorded denial replay: https://tether-qnx.vercel.app/policy-replay.html
 - Archived report: https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/web/report.html
 - Submitted Devpost project: https://devpost.com/software/tether-rnav8q
-- Submitted YouTube walkthrough: https://youtu.be/bvBi7DJer9o
+- Updated walkthrough with peer review (1:57, ready for YouTube): https://tether-qnx.vercel.app/media/tether-walkthrough.mp4
+- Earlier submitted YouTube walkthrough (1:40): https://youtu.be/bvBi7DJer9o
 
-## Video chapters
+## Video chapters (`web/media/tether-walkthrough.mp4`, 1:57)
 
 | Time | Show |
 | --- | --- |
-| 0:00 | Tether and its QNX x86-64 demo service. |
-| 0:05 | `tether run`: observe, tighten, enforce, verify. |
-| 1:09 | Both workload exit codes, the generated grants and the refused check. |
-| 1:21 | The report compares both workload logs and shows the policy. |
+| 0:00 | The problem: a root QNX service holds every ability; what Tether does. |
+| 0:15 | One command, four stages on a QNX 8.0 guest (observe, tighten, enforce, verify), then the live 2026-12-08 `tether run` and enforced boot console. |
+| 0:35 | Report: the same five workload lines on both boots, the granted and withheld abilities, and `DENIED check /dev/tether-check`. |
+| 1:00 | Replay of the recorded denial in the offline policy explorer (no QNX boot). |
+| 1:15 | Peer review (`tether review`): unsupervised nearest-neighbour grant ranking across 25 QNX security types and the review page. |

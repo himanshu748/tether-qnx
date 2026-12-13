@@ -59,3 +59,9 @@ def test_review_rejects_unknown_type(tmp_path):
     policy = tmp_path / "p.secpol"
     policy.write_text(PEERS)
     assert main(["review", str(policy), "--type", "missing_t"]) == 1
+
+
+def test_review_rejects_zero_peers(tmp_path):
+    policy = tmp_path / "p.secpol"
+    policy.write_text(PEERS)
+    assert main(["review", str(policy), "--k", "0"]) == 1

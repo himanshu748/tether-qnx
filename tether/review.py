@@ -86,6 +86,8 @@ def neighbours(sets: dict[str, set[str]], subject: str, k: int) -> list[tuple[st
 
 def review(policy: Policy, k: int = 5, only: str | None = None, min_score: float = 1.0) -> list[Finding]:
     """Rank grants that the closest peers rarely hold. Deterministic for a given policy."""
+    if k < 1:
+        raise ValueError("k must be at least 1")
     sets = ability_sets(policy)
     findings: list[Finding] = []
     for subject in sorted(sets):

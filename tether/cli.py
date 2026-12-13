@@ -114,6 +114,9 @@ def cmd_review(a: argparse.Namespace) -> int:
     except ValueError as error:
         print(f"Cannot read policy: {error}", file=sys.stderr)
         return 1
+    if a.k < 1:
+        print("--k must be at least 1", file=sys.stderr)
+        return 1
     if a.type and not policy.rules_for(a.type):
         print(f"no rules observed for type {a.type}", file=sys.stderr)
         return 1

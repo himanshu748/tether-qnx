@@ -66,11 +66,12 @@ h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.025em;margin:0 0 10px}
 .card-link .tag{font:600 12px ui-monospace,monospace;color:var(--ok);text-transform:uppercase;letter-spacing:.08em}
 .card-link h3{margin:8px 0 6px;font-size:18px;color:var(--ink)}
 .card-link p{margin:0;font-size:14px;color:var(--mute)}
-.rank-tbl{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 14px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0 14px}
+.rank-tbl{width:100%;border-collapse:collapse;font-size:14px}
 .rank-tbl th,.rank-tbl td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line)}
 .rank-tbl th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-.rank-tbl code{font:13px ui-monospace,monospace;color:#cfe1ff}
-.score{display:inline-block;padding:2px 8px;border-radius:999px;font:600 12px ui-monospace,monospace}
+.rank-tbl code{font:13px ui-monospace,monospace;color:#cfe1ff;overflow-wrap:anywhere}
+.score{display:inline-block;padding:2px 8px;border-radius:999px;font:600 12px ui-monospace,monospace;white-space:nowrap}
 .score.hi{background:#ff5d7322;color:var(--bad)}.score.md{background:#f5b95122;color:var(--warn)}.score.ok{background:#3ddc9722;color:var(--ok)}
 .steps{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));counter-reset:s}
 .step{background:linear-gradient(180deg,#111824,#0c1119);border:1px solid var(--line);border-radius:18px;padding:22px;counter-increment:s;transition:transform .25s,border-color .25s}
@@ -155,7 +156,7 @@ verify    rerunning workload, then the fixed permission check
       <div class="panel">
         <h3>Peer review: which grants to audit first</h3>
         <p><code>tether review</code> compares each security type against its 5 closest peers by Jaccard similarity and scores each grant by <code>risk (1–3) × weighted peer rarity</code>. No labels, no cloud, no API key.</p>
-        <table class="rank-tbl">
+        <div class="tbl-wrap"><table class="rank-tbl">
           <thead><tr><th>Type</th><th>Unusual grant</th><th>Score</th></tr></thead>
           <tbody>
             <tr><td><code>pci_server_t</code></td><td><code>mem_peer</code></td><td><span class="score hi">3.0</span></td></tr>
@@ -164,7 +165,7 @@ verify    rerunning workload, then the fixed permission check
             <tr><td><code>io_usb_t</code></td><td><code>xprocess_mem_read</code></td><td><span class="score md">2.4</span></td></tr>
             <tr><td><code>telemetry_t</code></td><td>Narrowed app (after Tether)</td><td><span class="score ok">0 findings</span></td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p><a href="review.html">Explore all 25 types &amp; peer explanations →</a></p>
       </div>
     </div>

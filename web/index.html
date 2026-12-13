@@ -5,198 +5,359 @@
 <script>document.documentElement.classList.add("js")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tether — Least-Privilege Security Policies for QNX OS 8.0</title>
-<meta name="description" content="Tether observes a QNX 8.0 workload with secpolgenerate, narrows it to a reviewable least-privilege policy, verifies enforcement on a secure boot, and ranks unusual grants across 25 security types with unsupervised peer review.">
+<meta name="description" content="Tether observes a QNX 8.0 workload with secpolgenerate, narrows it to a reviewable least-privilege policy, verifies enforcement on a secure boot, and ranks unusual grants across 25 security types with offline peer review.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236aa8ff'/%3E%3Cstop offset='1' stop-color='%233ddc97'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M9 11h14M16 11v12' stroke='%2307090d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#07090d;--panel:#0f141c;--panel2:#131b26;--line:#1d2633;--line2:#2c3c52;--ink:#e8eef6;--mute:#8492a6;--ok:#3ddc97;--warn:#f5b951;--bad:#ff5d73;--acc:#6aa8ff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+:root{
+  --bg:#06080c;
+  --surface:#0c1118;
+  --surface-2:#111823;
+  --border:rgba(148,163,184,.14);
+  --border-hi:rgba(106,168,255,.42);
+  --ink:#eef3f9;
+  --ink-2:#b7c3d4;
+  --mute:#7e8da3;
+  --ok:#3ddc97;
+  --ok-bg:rgba(61,220,151,.12);
+  --warn:#f5b951;
+  --warn-bg:rgba(245,185,81,.12);
+  --bad:#ff6379;
+  --bad-bg:rgba(255,99,121,.13);
+  --acc:#6aa8ff;
+  --acc-bg:rgba(106,168,255,.12);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.6 var(--sans);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
 a{color:inherit}
-.glow{position:fixed;inset:-20% -10% auto auto;width:900px;height:700px;background:radial-gradient(closest-side,#1b3a6b 0,transparent 70%);filter:blur(20px);opacity:.7;pointer-events:none;animation:drift 18s ease-in-out infinite alternate;z-index:0}
-@keyframes drift{to{transform:translate(-25%,25%) scale(1.15)}}
-nav,main,footer{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 24px}
-nav{display:flex;justify-content:space-between;align-items:center;min-height:72px;gap:16px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
-.logo{font-weight:700;letter-spacing:-.02em;font-size:20px;display:flex;gap:10px;align-items:center;text-decoration:none}
-.logo i{width:22px;height:22px;border-radius:7px;background:conic-gradient(from 200deg,var(--acc),var(--ok),var(--acc));display:inline-block}
-.nav-links{display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
-.nav-links a{text-decoration:none;transition:color .2s}
-.nav-links a:hover{color:var(--ink)}
-.nav-links a.gh{color:var(--ink);border:1px solid var(--line);padding:7px 14px;border-radius:999px;transition:border-color .2s}
-.nav-links a.gh:hover{border-color:var(--acc)}
-.hero{padding:7vh 0 4vh;max-width:860px}
-.eyebrow{color:var(--acc);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
-h1{font-size:clamp(38px,6.2vw,72px);line-height:1.03;letter-spacing:-.035em;margin:.22em 0 .32em}
-h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--ok));-webkit-background-clip:text;background-clip:text;color:transparent}
-.lede{font-size:clamp(17px,2vw,20px);color:var(--mute);max-width:680px;margin:0}
-.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;text-decoration:none;transition:transform .15s,box-shadow .2s,border-color .2s;cursor:pointer}
-.btn.p{background:var(--ink);color:#05070a}.btn.p:hover{transform:translateY(-2px);box-shadow:0 10px 30px #6aa8ff33}
-.btn.s{border:1px solid var(--line);background:rgba(15,20,28,.6)}.btn.s:hover{border-color:var(--acc);transform:translateY(-1px)}
-.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));margin-top:36px}
-.stat{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px 20px}
-.stat b{display:block;font-size:24px;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
-.stat span{display:block;font-size:13px;color:var(--mute);margin-top:4px}
-.stat b.ok{color:var(--ok)}.stat b.acc{color:var(--acc)}
-section{padding:9vh 0 0}
-h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.025em;margin:0 0 10px}
-.sub{color:var(--mute);max-width:680px;margin:0 0 28px}
-.video-wrap{background:#05070a;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 28px 70px #0008}
-.video-wrap video{display:block;width:100%;aspect-ratio:16/9;background:#05070a}
-.chapters{display:flex;gap:8px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line);background:var(--panel)}
-.chap{background:transparent;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:6px 11px;font:13px/1.3 ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:border-color .2s,color .2s}
-.chap:hover,.chap.active{border-color:var(--acc);color:var(--ink)}
-.chap code{font:600 12px ui-monospace,monospace;color:var(--acc);margin-right:6px}
-.term{background:#05070a;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 24px 60px #0008}
-.term .bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);font:12px ui-monospace,monospace;color:var(--mute)}
-.term .bar b{width:10px;height:10px;border-radius:50%;background:#1d2633}
-.term .bar span{margin-left:8px}
-.term pre{margin:0;padding:18px 20px;font:13px/1.68 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe1ff;overflow:auto;white-space:pre-wrap}
-.term pre .m{color:var(--mute)}.term pre .ok{color:var(--ok)}.term pre .bad{color:var(--bad)}
-.split{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
-.tri{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
-.panel h3{margin:0 0 10px;font-size:19px}
-.panel p{margin:0 0 12px;color:var(--mute);font-size:15px}
+code{font-family:var(--mono);font-size:.88em}
+
+/* Subtle ambient background */
+.ambient{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(60% 45% at 80% -5%, rgba(56,120,230,.18), transparent 70%),
+    radial-gradient(45% 40% at 15% 15%, rgba(61,220,151,.08), transparent 70%);
+}
+
+/* Sticky frosted navigation */
+.nav-bar{
+  position:sticky;top:0;z-index:20;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(6,8,12,.78);
+  border-bottom:1px solid var(--border);
+}
+.nav-inner,main,footer{max-width:1100px;margin:0 auto;padding-left:20px;padding-right:20px;position:relative;z-index:1}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:62px;gap:12px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:18px;letter-spacing:-.025em;flex-shrink:0}
+.brand-mark{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--acc),var(--ok));display:grid;place-items:center;color:#06080c;font:800 13px/1 var(--sans)}
+.nav-links{display:flex;align-items:center;gap:6px}
+.nav-links a{text-decoration:none;font-size:13.5px;color:var(--mute);padding:6px 10px;border-radius:8px;transition:color .15s,background .15s;white-space:nowrap}
+.nav-links a:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.nav-links a.nav-pill{color:var(--ink);border:1px solid var(--border);padding:6px 12px;border-radius:999px;margin-left:4px}
+.nav-links a.nav-pill:hover{border-color:var(--border-hi);background:var(--acc-bg)}
+
+/* Hero */
+.hero{padding:64px 0 36px;max-width:860px}
+.badge-row{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:var(--acc-bg);border:1px solid rgba(106,168,255,.26);color:#a9ccff;font-size:12.5px;font-weight:600;letter-spacing:.02em}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(61,220,151,.22)}
+h1{font-size:clamp(34px,6vw,64px);line-height:1.04;letter-spacing:-.04em;margin:18px 0 16px;font-weight:750}
+h1 em{font-style:normal;background:linear-gradient(95deg,#8cbcff 10%,var(--ok) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(16px,2vw,19px);line-height:1.58;color:var(--ink-2);max-width:660px;margin:0}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:11px;font-weight:600;font-size:14.5px;text-decoration:none;transition:transform .15s,box-shadow .2s,border-color .2s,background .2s;cursor:pointer;border:1px solid transparent}
+.btn-primary{background:var(--ink);color:#06080c}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(106,168,255,.22)}
+.btn-secondary{background:var(--surface);border-color:var(--border);color:var(--ink)}
+.btn-secondary:hover{border-color:var(--border-hi);background:var(--surface-2)}
+
+/* 4-up KPI grid: 4 cols desktop, 2x2 mobile (never 3+1 orphan) */
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:34px}
+.kpi{background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.kpi b{display:block;font-size:21px;letter-spacing:-.025em;line-height:1.2;color:var(--ink)}
+.kpi b.ok{color:var(--ok)}.kpi b.acc{color:var(--acc)}
+.kpi span{display:block;font-size:12.5px;color:var(--mute);margin-top:5px;line-height:1.4}
+
+/* Sections */
+section{padding:56px 0 0}
+.sec-head{margin-bottom:22px}
+.sec-kicker{font:600 12px var(--mono);color:var(--acc);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+h2{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.03em;margin:0 0 8px}
+.sub{color:var(--mute);font-size:15.5px;max-width:680px;margin:0}
+.sub a{color:var(--acc);text-decoration:none}.sub a:hover{text-decoration:underline}
+
+/* Walkthrough player */
+.theater{background:#04060a;border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.theater-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);font:12px var(--mono);color:var(--mute)}
+.dots{display:flex;gap:6px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(148,163,184,.25);display:block}
+.theater video{display:block;width:100%;aspect-ratio:16/9;background:#04060a}
+.chapters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;background:var(--surface);border-top:1px solid var(--border)}
+.chap{
+  background:rgba(255,255,255,.02);color:var(--ink-2);
+  border:1px solid var(--border);border-radius:9px;
+  padding:7px 11px;font:500 13px/1.3 var(--sans);
+  cursor:pointer;transition:border-color .15s,background .15s,color .15s;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.chap code{font:600 11.5px var(--mono);color:var(--acc)}
+.chap:hover{border-color:var(--border-hi);color:var(--ink)}
+.chap.active{border-color:var(--acc);background:var(--acc-bg);color:var(--ink)}
+
+/* Two-column evidence & peer review */
+.grid-2{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-3{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid-4{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;flex-direction:column;min-width:0}
+.panel h3{margin:0 0 8px;font-size:18px;letter-spacing:-.02em}
+.panel p{margin:0 0 12px;color:var(--ink-2);font-size:14.5px;line-height:1.58}
 .panel p:last-child{margin-bottom:0}
 .panel p strong{color:var(--ink)}
-.panel ul{margin:0;padding-left:18px;color:var(--mute)}.panel li{margin:6px 0}
-.panel pre{margin:0;font:13px/1.6 ui-monospace,monospace;color:#cfe1ff;overflow:auto}
 .panel a{color:var(--acc);text-decoration:none}.panel a:hover{text-decoration:underline}
-.card-link{display:block;text-decoration:none;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:22px;transition:transform .2s,border-color .2s}
-.card-link:hover{transform:translateY(-3px);border-color:var(--acc)}
-.card-link .tag{font:600 12px ui-monospace,monospace;color:var(--ok);text-transform:uppercase;letter-spacing:.08em}
-.card-link h3{margin:8px 0 6px;font-size:18px;color:var(--ink)}
-.card-link p{margin:0;font-size:14px;color:var(--mute)}
-.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0 14px}
-.rank-tbl{width:100%;border-collapse:collapse;font-size:14px}
-.rank-tbl th,.rank-tbl td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line)}
-.rank-tbl th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-.rank-tbl code{font:13px ui-monospace,monospace;color:#cfe1ff;overflow-wrap:anywhere}
-.score{display:inline-block;padding:2px 8px;border-radius:999px;font:600 12px ui-monospace,monospace;white-space:nowrap}
-.score.hi{background:#ff5d7322;color:var(--bad)}.score.md{background:#f5b95122;color:var(--warn)}.score.ok{background:#3ddc9722;color:var(--ok)}
-.steps{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));counter-reset:s}
-.step{background:linear-gradient(180deg,#111824,#0c1119);border:1px solid var(--line);border-radius:18px;padding:22px;counter-increment:s;transition:transform .25s,border-color .25s}
-.step:hover{transform:translateY(-4px);border-color:var(--line2)}
-.step:before{content:"0" counter(s);font:600 13px ui-monospace,monospace;color:var(--acc)}
-.step h3{margin:10px 0 6px;font-size:18px}.step p{margin:0;color:var(--mute);font-size:15px}
-.step code{font-size:13px;color:#cfe1ff}
-footer{padding:10vh 24px 48px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--line);margin-top:8vh}
-footer a{text-decoration:none;color:var(--acc)}footer a:hover{text-decoration:underline}
-.js .reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}.js .reveal.in{opacity:1;transform:none}
+.panel ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:14.5px}.panel li{margin:6px 0}
+
+/* Terminal card */
+.term{background:#04060a;border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.term-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);font:12px var(--mono);color:var(--mute)}
+.term pre{margin:0;padding:16px 18px;font:12.5px/1.68 var(--mono);color:#cfe1ff;overflow-x:auto;flex:1}
+.term .m{color:var(--mute)}.term .ok{color:var(--ok)}.term .bad{color:var(--bad)}
+.term-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--border);font-size:13px;color:var(--mute)}
+.term-foot a{color:var(--acc);text-decoration:none}.term-foot a:hover{text-decoration:underline}
+
+/* Mobile-safe finding list (zero horizontal scroll, zero broken identifiers) */
+.finding-list{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px}
+.finding-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border-radius:11px;
+  background:var(--surface-2);border:1px solid var(--border);
+}
+.finding-meta{min-width:0}
+.finding-type{display:block;font:600 13.5px/1.3 var(--mono);color:var(--ink)}
+.finding-grant{display:block;font:12.5px/1.35 var(--mono);color:var(--mute);margin-top:2px}
+.finding-grant.note{font-family:var(--sans)}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font:600 12px var(--mono);white-space:nowrap;flex-shrink:0}
+.pill.hi{background:var(--bad-bg);color:var(--bad)}
+.pill.md{background:var(--warn-bg);color:var(--warn)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+
+/* Interactive artifact cards */
+.artifact{
+  display:flex;flex-direction:column;text-decoration:none;
+  background:linear-gradient(180deg,var(--surface-2),var(--surface));
+  border:1px solid var(--border);border-radius:16px;padding:20px;
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.artifact:hover{transform:translateY(-2px);border-color:var(--border-hi);box-shadow:0 14px 36px rgba(0,0,0,.35)}
+.artifact .tag{font:600 11.5px var(--mono);color:var(--ok);text-transform:uppercase;letter-spacing:.08em}
+.artifact h3{margin:8px 0 6px;font-size:17.5px;color:var(--ink)}
+.artifact p{margin:0 0 14px;font-size:14px;color:var(--mute);flex:1}
+.artifact .go{font-size:13.5px;font-weight:600;color:var(--acc)}
+
+/* Pipeline steps */
+.step{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:18px;counter-increment:s}
+.steps-grid{counter-reset:s}
+.step:before{content:"0" counter(s);font:600 12px var(--mono);color:var(--acc);display:block;margin-bottom:8px}
+.step h3{margin:0 0 6px;font-size:16.5px}
+.step p{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
+
+/* Code snippet with copy button */
+.code-box{position:relative;background:#04060a;border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-top:8px}
+.code-box pre{margin:0;font:12.5px/1.62 var(--mono);color:#cfe1ff;overflow-x:auto}
+.copy-btn{position:absolute;top:10px;right:10px;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--border);border-radius:7px;padding:4px 9px;font:500 12px var(--sans);cursor:pointer}
+.copy-btn:hover{border-color:var(--border-hi);color:var(--ink)}
+
+/* Footer */
+footer{margin-top:64px;padding-top:24px;padding-bottom:44px;border-top:1px solid var(--border);color:var(--mute);font-size:13.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer a{color:var(--acc);text-decoration:none}footer a:hover{text-decoration:underline}
+
+/* Reveal animation */
+.js .reveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
+.js .reveal.in{opacity:1;transform:none}
+
+/* Responsive breakpoints */
+@media (max-width:900px){
+  .kpis,.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-2,.grid-3{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .nav-inner,main,footer{padding-left:16px;padding-right:16px}
+  .nav-hide-sm{display:none}
+  .hero{padding:40px 0 24px}
+  .kpis{gap:10px;margin-top:24px}
+  .kpi{padding:14px}
+  .kpi b{font-size:17px}
+  .kpi span{font-size:12px}
+  .cta .btn{width:100%}
+  section{padding-top:44px}
+  .panel{padding:18px}
+  .chapters{gap:6px;padding:10px}
+  .chap{font-size:12px;padding:6px 9px}
+  .grid-4{grid-template-columns:1fr}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<div class="glow"></div>
-<nav>
-  <a class="logo" href="#top"><i></i>Tether</a>
-  <div class="nav-links">
-    <a href="#walkthrough">Walkthrough</a>
-    <a href="#live-run">QNX Run &amp; Peer Review</a>
-    <a href="#judge-evidence">Judge Rubric</a>
-    <a href="review.html">Review Explorer</a>
-    <a href="policy-replay.html">Policy Replay</a>
-    <a href="report.html">QNX Report</a>
-    <a class="gh" href="https://github.com/himanshu748/tether-qnx">GitHub</a>
+<div class="ambient" aria-hidden="true"></div>
+
+<header class="nav-bar">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">T</span>Tether</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-hide-sm" href="#walkthrough">Walkthrough</a>
+      <a class="nav-hide-sm" href="#live-run">QNX Run</a>
+      <a class="nav-hide-sm" href="#judge-evidence">Rubric</a>
+      <a href="review.html">Peer Review</a>
+      <a class="nav-hide-sm" href="policy-replay.html">Replay</a>
+      <a class="nav-pill" href="https://github.com/himanshu748/tether-qnx">GitHub</a>
+    </nav>
   </div>
-</nav>
+</header>
 
 <main id="top">
   <div class="hero reveal">
-    <div class="eyebrow">QNX OS 8.0 · Developer Tooling &amp; Host Tools · Best Use of QNX-specific Technologies</div>
+    <div class="badge-row"><span class="badge-dot" aria-hidden="true"></span>QNX OS 8.0 · Developer Tooling &amp; Host Tools</div>
     <h1>Give every QNX process <em>only what it uses.</em></h1>
-    <p class="lede">Tether wraps QNX's native <code>secpolgenerate</code> and <code>secpolcompile</code> into one reproducible loop — observe a workload, tighten its policy, verify enforcement on a <code>--secpol=secure</code> boot, and rank unusual grants across the entire guest policy with offline peer review.</p>
+    <p class="lede">Tether automates QNX's native <code>secpolgenerate</code> and <code>secpolcompile</code> into a single verified loop — observe a workload, narrow its policy, prove enforcement on a <code>--secpol=secure</code> boot, and rank unusual grants across 25 security types with offline peer review.</p>
     <div class="cta">
-      <a class="btn p" href="#walkthrough">Watch 1:57 walkthrough</a>
-      <a class="btn s" href="review.html">Open peer review (25 types)</a>
-      <a class="btn s" href="policy-replay.html">Replay recorded QNX denial</a>
-      <a class="btn s" href="#judge-evidence">Evidence by rubric</a>
+      <a class="btn btn-primary" href="#walkthrough">Watch 1:57 walkthrough</a>
+      <a class="btn btn-secondary" href="review.html">Open peer review</a>
+      <a class="btn btn-secondary" href="policy-replay.html">Replay QNX denial</a>
     </div>
-    <div class="stats">
-      <div class="stat"><b class="ok">QNX OS 8.0.0</b><span>Native <code>secpolgenerate</code> + <code>secpolcompile</code></span></div>
-      <div class="stat"><b class="acc">3 granted · 26 withheld</b><span><code>telemetry_t</code> narrowed &amp; verified</span></div>
-      <div class="stat"><b>25 security types</b><span>Unsupervised peer review, no cloud API</span></div>
-      <div class="stat"><b class="ok">75 / 75 passing</b><span>Host <code>pytest</code> suite in CI</span></div>
+    <div class="kpis">
+      <div class="kpi"><b class="ok">QNX OS 8.0.0</b><span>Native <code>secpolgenerate</code> + <code>secpolcompile</code></span></div>
+      <div class="kpi"><b class="acc">3 / 29 kept</b><span>3 abilities granted, 26 withheld</span></div>
+      <div class="kpi"><b>25 types audited</b><span>Offline peer review, zero cloud APIs</span></div>
+      <div class="kpi"><b class="ok">75 / 75 tests</b><span>Host <code>pytest</code> suite passing in CI</span></div>
     </div>
   </div>
 
   <section class="reveal" id="walkthrough" aria-labelledby="walkthrough-title">
-    <h2 id="walkthrough-title">Walkthrough: QNX 8.0 enforcement + peer review (1:57)</h2>
-    <p class="sub">Real 2026-12-08 QNX OS 8.0.0 guest run, enforced boot console, recorded denial replay, and unsupervised peer review across all 25 observed security types. <a href="https://youtu.be/bvBi7DJer9o">Earlier 1:40 YouTube cut</a> · <a href="https://devpost.com/software/tether-rnav8q">Devpost</a></p>
-    <div class="video-wrap">
+    <div class="sec-head">
+      <div class="sec-kicker">Demo Walkthrough</div>
+      <h2 id="walkthrough-title">QNX 8.0 enforcement &amp; peer review in 1:57</h2>
+      <p class="sub">Real 2026-12-08 QNX OS 8.0.0 guest run, enforced boot console, recorded denial replay, and peer review across all 25 observed security types. <a href="https://youtu.be/bvBi7DJer9o">1:40 YouTube cut</a> · <a href="https://devpost.com/software/tether-rnav8q">Devpost</a></p>
+    </div>
+    <div class="theater">
+      <div class="theater-top">
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span>tether-walkthrough.mp4 · 1:57</span>
+      </div>
       <video id="demo-video" controls preload="metadata" playsinline src="media/tether-walkthrough.mp4"></video>
       <div class="chapters" role="group" aria-label="Video chapters">
-        <button class="chap active" type="button" data-t="0"><code>0:00</code>Problem &amp; root abilities</button>
-        <button class="chap" type="button" data-t="15"><code>0:15</code>4-stage QNX 8.0 loop &amp; boot</button>
-        <button class="chap" type="button" data-t="35"><code>0:35</code>Report, grants &amp; denial</button>
-        <button class="chap" type="button" data-t="60"><code>1:00</code>Offline policy replay</button>
-        <button class="chap" type="button" data-t="75"><code>1:15</code>Peer review (25 types)</button>
+        <button class="chap active" type="button" data-t="0"><code>0:00</code>Problem</button>
+        <button class="chap" type="button" data-t="15"><code>0:15</code>4-stage QNX boot</button>
+        <button class="chap" type="button" data-t="35"><code>0:35</code>Report &amp; denial</button>
+        <button class="chap" type="button" data-t="60"><code>1:00</code>Policy replay</button>
+        <button class="chap" type="button" data-t="75"><code>1:15</code>Peer review</button>
       </div>
     </div>
   </section>
 
   <section class="reveal" id="live-run" aria-labelledby="live-run-title">
-    <h2 id="live-run-title">Verified on QNX OS 8.0.0 (2026-12-08)</h2>
-    <p class="sub">One command (<code>tether run</code>) drove both QNX boots end-to-end in QEMU 10.0.13, then <code>tether review</code> audited the resulting 25-type system policy offline. <a href="https://github.com/himanshu748/tether-qnx/tree/main/evidence/2026-12-08">Inspect raw evidence</a> · <a href="https://github.com/himanshu748/tether-qnx/blob/main/PROOF.md">Judge proof</a></p>
-    <div class="split">
+    <div class="sec-head">
+      <div class="sec-kicker">2026-12-08 Live QNX Capture</div>
+      <h2 id="live-run-title">Verified end-to-end on QNX OS 8.0.0</h2>
+      <p class="sub">One command drove both QNX boots in QEMU 10.0.13, then <code>tether review</code> ranked outlier grants across the guest's 25-type policy offline.</p>
+    </div>
+    <div class="grid-2">
       <div class="term">
-        <div class="bar"><b></b><b></b><b></b><span>evidence/2026-12-08/tether-run-output.txt</span></div>
+        <div class="term-head">
+          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span>evidence/2026-12-08/tether-run-output.txt</span>
+        </div>
         <pre><span class="m">$ tether run --app telemetryd --type telemetry_t</span>
-observe   building QNX image with secpolgenerate (--secpol=open)
+observe   building QNX image (--secpol=open)
 tighten   least-privilege rules for telemetry_t
-enforce   booting QNX with the policy enforced (--secpol=secure)
-verify    rerunning workload, then the fixed permission check
+enforce   booting QNX enforced (--secpol=secure)
+verify    rerunning workload + permission check
 <span class="ok">verdict   denial-recorded · runs/telemetryd/report.html</span>
 <span class="m">real 1m2.347s · QNX OS 8.0.0 x86pc</span>
 
-<span class="m">Workload exit codes:</span>  0 observed, 0 enforced
-<span class="m">Normal output lines:</span>  5 identical on both boots
-<span class="m">Abilities narrowed:</span>   3 granted, 26 withheld
-<span class="bad">Permission check:</span>     DENIED check /dev/tether-check: Operation not permitted</pre>
+<span class="m">Exit codes:</span>  0 observed, 0 enforced
+<span class="m">Log lines:</span>   5 identical on both boots
+<span class="m">Narrowed:</span>    3 granted, 26 withheld
+<span class="bad">Denied:</span>      /dev/tether-check: Operation not permitted</pre>
+        <div class="term-foot">
+          <span>Captured 2026-12-08 on <code>main</code></span>
+          <span><a href="https://github.com/himanshu748/tether-qnx/tree/main/evidence/2026-12-08">Raw evidence</a> · <a href="https://github.com/himanshu748/tether-qnx/blob/main/PROOF.md">Judge proof</a></span>
+        </div>
       </div>
+
       <div class="panel">
         <h3>Peer review: which grants to audit first</h3>
-        <p><code>tether review</code> compares each security type against its 5 closest peers by Jaccard similarity and scores each grant by <code>risk (1–3) × weighted peer rarity</code>. No labels, no cloud, no API key.</p>
-        <div class="tbl-wrap"><table class="rank-tbl">
-          <thead><tr><th>Type</th><th>Unusual grant</th><th>Score</th></tr></thead>
-          <tbody>
-            <tr><td><code>pci_server_t</code></td><td><code>mem_peer</code></td><td><span class="score hi">3.0</span></td></tr>
-            <tr><td><code>qconn_t</code></td><td><code>xprocess_debug</code></td><td><span class="score hi">3.0</span></td></tr>
-            <tr><td><code>sshd_t</code></td><td><code>gain_priv</code></td><td><span class="score hi">3.0</span></td></tr>
-            <tr><td><code>io_usb_t</code></td><td><code>xprocess_mem_read</code></td><td><span class="score md">2.4</span></td></tr>
-            <tr><td><code>telemetry_t</code></td><td>Narrowed app (after Tether)</td><td><span class="score ok">0 findings</span></td></tr>
-          </tbody>
-        </table></div>
-        <p><a href="review.html">Explore all 25 types &amp; peer explanations →</a></p>
+        <p><code>tether review</code> compares each security type against its 5 closest peers by Jaccard similarity and scores each grant by <code>risk (1–3) × weighted peer rarity</code>.</p>
+        <div class="finding-list" aria-label="Top peer review findings">
+          <div class="finding-row">
+            <div class="finding-meta"><span class="finding-type">pci_server_t</span><span class="finding-grant">mem_peer</span></div>
+            <span class="pill hi">3.0</span>
+          </div>
+          <div class="finding-row">
+            <div class="finding-meta"><span class="finding-type">qconn_t</span><span class="finding-grant">xprocess_debug</span></div>
+            <span class="pill hi">3.0</span>
+          </div>
+          <div class="finding-row">
+            <div class="finding-meta"><span class="finding-type">sshd_t</span><span class="finding-grant">gain_priv</span></div>
+            <span class="pill hi">3.0</span>
+          </div>
+          <div class="finding-row">
+            <div class="finding-meta"><span class="finding-type">io_usb_t</span><span class="finding-grant">xprocess_mem_read</span></div>
+            <span class="pill md">2.4</span>
+          </div>
+          <div class="finding-row">
+            <div class="finding-meta"><span class="finding-type">telemetry_t</span><span class="finding-grant note">Narrowed service after Tether</span></div>
+            <span class="pill ok">0 findings</span>
+          </div>
+        </div>
+        <p><a href="review.html">Inspect all 25 types &amp; peer explanations →</a></p>
       </div>
     </div>
   </section>
 
   <section class="reveal" id="explore" aria-labelledby="explore-title">
-    <h2 id="explore-title">Interactive judge artifacts (no login, no QNX install)</h2>
-    <p class="sub">Every claim in this submission can be inspected directly in the browser from the captured QNX 8.0 artifacts.</p>
-    <div class="tri">
-      <a class="card-link" href="review.html">
+    <div class="sec-head">
+      <div class="sec-kicker">Interactive Artifacts</div>
+      <h2 id="explore-title">Inspect the QNX evidence in your browser</h2>
+      <p class="sub">No login and no QNX SDP install required — every page below renders directly from captured QNX 8.0 outputs.</p>
+    </div>
+    <div class="grid-3">
+      <a class="artifact" href="review.html">
         <span class="tag">Innovation &amp; AI Creativity</span>
         <h3>Peer Review Explorer</h3>
-        <p>Inspect ranked outlier grants across 25 observed QNX security types, their 5 nearest peers, and plain-language reasons.</p>
+        <p>Filter and inspect ranked outlier grants across 25 QNX security types, their 5 nearest peers, and plain-language reasons.</p>
+        <span class="go">Open review.html →</span>
       </a>
-      <a class="card-link" href="policy-replay.html">
-        <span class="tag">Design · Offline</span>
+      <a class="artifact" href="policy-replay.html">
+        <span class="tag">Design · Offline Replay</span>
         <h3>Recorded Denial Replay</h3>
-        <p>Trace <code>DENIED check /dev/tether-check</code> from the application log straight to the candidate policy graph and diff.</p>
+        <p>Trace <code>DENIED check /dev/tether-check</code> from the enforced log directly to the candidate policy graph and diff.</p>
+        <span class="go">Open policy-replay.html →</span>
       </a>
-      <a class="card-link" href="report.html">
+      <a class="artifact" href="report.html">
         <span class="tag">Technological Implementation</span>
-        <h3>Archived QNX 8.0 Report</h3>
-        <p>Compare observed vs. enforced workload logs side-by-side, inspect the 3 granted abilities, and read the 26 withheld entries.</p>
+        <h3>QNX 8.0 Run Report</h3>
+        <p>Compare observed vs. enforced workload logs side-by-side, inspect the 3 granted abilities, and review the 26 withheld entries.</p>
+        <span class="go">Open report.html →</span>
       </a>
     </div>
   </section>
 
   <section class="reveal" id="judge-evidence" aria-labelledby="judge-evidence-title">
-    <h2 id="judge-evidence-title">QNX judging criteria: evidence and limits</h2>
-    <p class="sub">Backed by both the pinned archived QNX 8.0 run and the fresh 2026-12-08 <code>tether run</code> capture in QEMU. The browser replay reads saved evidence; it does not boot QNX or run a new check. <a href="https://qnx.devpost.com/rules">Official criteria</a></p>
-    <div class="split">
+    <div class="sec-head">
+      <div class="sec-kicker">Judging Rubric</div>
+      <h2 id="judge-evidence-title">QNX judging criteria: evidence and limits</h2>
+      <p class="sub">Backed by both the pinned archived QNX 8.0 run and the fresh 2026-12-08 <code>tether run</code> capture in QEMU. The browser replay reads saved evidence; it does not boot QNX or run a new check. <a href="https://qnx.devpost.com/rules">Official criteria</a></p>
+    </div>
+    <div class="grid-2">
       <article class="panel">
         <h3>Technological Implementation</h3>
         <p>The same telemetry workload exited 0 on the observed and secure boots in both the archived capture and the 2026-12-08 <code>tether run</code>. Five normal output lines appear in both logs, and the secure run refused the separate resource-manager check.</p>
@@ -225,35 +386,52 @@ verify    rerunning workload, then the fixed permission check
   </section>
 
   <section class="reveal" id="how">
-    <h2>Observe. Tighten. Enforce. Verify.</h2>
-    <p class="sub">Built on the QNX security-policy tools that ship with SDP 8.0, so the policy QNX enforces is the one you can read.</p>
-    <div class="steps">
-      <div class="step"><h3>Observe</h3><p>The app runs its normal workload under <code>secpolgenerate</code> (<code>--secpol=open</code>).</p></div>
-      <div class="step"><h3>Tighten</h3><p>Tether keeps one type's rules, drops what went unused and ranks unusual grants via peer review.</p></div>
-      <div class="step"><h3>Enforce</h3><p><code>secpolcompile</code> checks it, then QNX reboots with it enforced (<code>--secpol=secure</code>).</p></div>
-      <div class="step"><h3>Verify</h3><p>The workload runs again, then one fixed check asks for a permission it never used, and QNX refuses it.</p></div>
+    <div class="sec-head">
+      <div class="sec-kicker">Architecture</div>
+      <h2>Observe. Tighten. Enforce. Verify.</h2>
+      <p class="sub">Built directly on the QNX security-policy tools shipped in SDP 8.0, so the policy QNX enforces is the exact file you review.</p>
+    </div>
+    <div class="grid-4 steps-grid">
+      <div class="step"><h3>Observe</h3><p>Run the workload under <code>secpolgenerate</code> (<code>--secpol=open</code>) to capture real behavior.</p></div>
+      <div class="step"><h3>Tighten</h3><p>Keep only the service's observed rules, drop unused grants, and rank outliers with peer review.</p></div>
+      <div class="step"><h3>Enforce</h3><p>Compile with <code>secpolcompile</code> and reboot QNX with <code>--secpol=secure</code> enabled.</p></div>
+      <div class="step"><h3>Verify</h3><p>Confirm the normal workload still exits 0 and a separate unused permission check is denied.</p></div>
     </div>
   </section>
 
-  <section class="reveal split">
-    <div class="panel"><h3>Why it matters</h3><ul>
-      <li>Hand-written QNX policies are slow to write and drift from the code.</li>
-      <li>A process running as root holds every ability, whether it needs them or not.</li>
-      <li>Tether turns one recorded run into a reviewable, diffable policy file and highlights which grants across the system deserve a human audit first.</li>
-    </ul></div>
-    <div class="panel"><h3>Try it locally (no QNX SDP needed)</h3><pre>git clone https://github.com/himanshu748/tether-qnx
+  <section class="reveal">
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Why it matters</h3>
+        <ul>
+          <li>Hand-written QNX security policies are slow to author and drift as services evolve.</li>
+          <li>A service running as root holds every ability by default, whether it uses them or not.</li>
+          <li>Tether turns one recorded run into a diffable policy file and highlights which grants across the system need human review first.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Try it locally (no QNX SDP needed)</h3>
+        <p>Reproduce the peer review and offline tightening on any machine with Python 3.10+.</p>
+        <div class="code-box">
+          <button class="copy-btn" type="button" id="copy-cli">Copy</button>
+          <pre id="cli-cmd">git clone https://github.com/himanshu748/tether-qnx
 cd tether-qnx
 python3 -m tether.cli review evidence/2026-12-08/observed.secpol
 python3 -m tether.cli tighten examples/offline/observed.secpol \
-  --type sensor_t --unused examples/offline/unused.secpol</pre></div>
+  --type sensor_t --unused examples/offline/unused.secpol</pre>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
+
 <footer>
-  <span>Tether · Apache-2.0 · Built for the QNX Global Hackathon 2026</span>
+  <span>Tether · Apache-2.0 · QNX Global Hackathon 2026</span>
   <span><a href="https://github.com/himanshu748/tether-qnx/blob/main/PROOF.md">Judge proof</a> · <a href="https://devpost.com/software/tether-rnav8q">Devpost</a> · <a href="https://github.com/himanshu748/tether-qnx">GitHub</a></span>
 </footer>
+
 <script>
-const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('in')),{threshold:.1});
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('in')),{threshold:.08});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 const vid=document.getElementById('demo-video');
 const chaps=[...document.querySelectorAll('.chap')];
@@ -263,6 +441,16 @@ chaps.forEach(b=>b.addEventListener('click',()=>{
   vid.play().catch(()=>{});
   chaps.forEach(x=>x.classList.toggle('active',x===b));
 }));
+const copyBtn=document.getElementById('copy-cli');
+if(copyBtn){
+  copyBtn.addEventListener('click',()=>{
+    const txt=document.getElementById('cli-cmd').textContent;
+    navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>{
+      copyBtn.textContent='Copied';
+      setTimeout(()=>copyBtn.textContent='Copy',1500);
+    }).catch(()=>{});
+  });
+}
 </script>
 </body>
 </html>

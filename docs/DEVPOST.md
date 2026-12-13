@@ -84,7 +84,7 @@ The archived report comes from commit `5312b72` (2026-11-29). A fresh `tether ru
 
 ## AI assistance
 
-Devin (Cognition) sessions wrote many of the pull requests (`devin/*` branches in the history), and OpenAI Codex assisted with report clarity and workload verification. All changes were reviewed and merged by the author. Tether does not use AI at runtime.
+Devin (Cognition) sessions wrote many of the pull requests (`devin/*` branches in the history), and OpenAI Codex assisted with report clarity and workload verification. All changes were reviewed and merged by the author. At runtime, `tether review` uses unsupervised nearest-neighbour comparison of the policy's types; no language model or network service is involved.
 
 ## Judge evidence
 
@@ -93,7 +93,7 @@ Devin (Cognition) sessions wrote many of the pull requests (`devin/*` branches i
 | Technological Implementation | The native `secpolgenerate` → `secpolcompile` → secure boot sequence and the archived observed/enforced logs below. |
 | Design | The [one-page report](https://tether-qnx.vercel.app/report.html) puts the policy, workload output, and denial together; the [browser replay](https://tether-qnx.vercel.app/policy-replay.html) needs no SDK. |
 | Potential Impact | Firmware teams can start a QNX service policy review from permissions a workload actually exercised. Coverage depends on the workload; the report is not an effective-permission audit. |
-| Innovation & AI Creativity | The enforced rerun pairs ordinary workload checks with a separate QNX resource-manager operation that should be refused. No AI feature is claimed. |
+| Innovation & AI Creativity | `tether review` learns from the QNX-generated policy which grants similar services rarely hold (nearest neighbours by Jaccard similarity, weighted by ability risk) and ranks them for review with plain reasons. On the 2026-12-08 QNX guest's policy it compared 25 types and put `qconn_t`'s `xprocess_debug`, `pci_server_t`'s `mem_peer` and `sshd_t`'s `gain_priv` first ([review page](https://tether-qnx.vercel.app/review.html)). The enforced rerun pairs ordinary workload checks with a separate QNX resource-manager operation that should be refused. |
 
 | Path | What it verifies | Scope |
 | --- | --- | --- |

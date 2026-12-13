@@ -58,7 +58,7 @@ footer{padding:12vh 24px 48px;color:var(--mute);font-size:14px;display:flex;just
     <div class="eyebrow">QNX OS 8.0 · Developer tooling</div>
     <h1>Give every QNX process <em>only what it uses.</em></h1>
     <p class="lede">Tether records the abilities, channels and paths a QNX workload uses, writes a reviewable policy, and checks the workload again on a secure boot.</p>
-    <div class="cta"><a class="btn p" href="#judge-evidence">See evidence by judging criterion</a><a class="btn s" href="policy-replay.html">Replay the recorded QNX denial</a><a class="btn s" href="report.html">Open the original QNX report</a></div>
+    <div class="cta"><a class="btn p" href="#judge-evidence">See evidence by judging criterion</a><a class="btn s" href="review.html">See which grants to check first</a><a class="btn s" href="policy-replay.html">Replay the recorded QNX denial</a><a class="btn s" href="report.html">Open the original QNX report</a></div>
   </div>
   <div class="term reveal"><div class="bar"><b></b><b></b><b></b></div><pre>QNX 8.0 run in QEMU
 <span>Application</span>              telemetryd
@@ -92,9 +92,9 @@ footer{padding:12vh 24px 48px;color:var(--mute);font-size:14px;display:flex;just
       </article>
       <article class="panel">
         <h3>Innovation &amp; AI Creativity</h3>
-        <p>Tether turns observed QNX policy usage into a per-type candidate, then pairs the normal rerun with a separate denied resource-manager check.</p>
-        <p><a href="report.html#denials">Inspect the denied check</a> · <a href="https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/qnx/demo/check.sh">Read the archived check script</a></p>
-        <p><strong>Limit:</strong> Deterministic policy processing; no AI is claimed.</p>
+        <p>Peer review learns from the QNX-generated policy which grants similar services rarely hold, and ranks them for a reviewer with a plain reason each. On the 2026-12-08 guest's policy, debugging other processes (<code>qconn_t</code>) and mapping another process's memory (<code>pci_server_t</code>) come first.</p>
+        <p><a href="review.html#findings">Open the peer review</a> · <a href="report.html#denials">Inspect the denied check</a></p>
+        <p><strong>Limit:</strong> A ranking aid from unsupervised nearest-neighbour comparison, not a verdict; it does not resolve effective permissions.</p>
       </article>
     </div>
   </section>

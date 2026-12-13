@@ -107,6 +107,31 @@ def cmd_explore(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_review(a: argparse.Namespace) -> int:
+    from .review import render_html, summary
+    try:
+        policy = _read_policy(a.observed)
+    except ValueError as error:
+        print(f"Cannot read policy: {error}", file=sys.stderr)
+        return 1
+    if a.k < 1:
+        print("--k must be at least 1", file=sys.stderr)
+        return 1
+    if a.type and not policy.rules_for(a.type):
+        print(f"no rules observed for type {a.type}", file=sys.stderr)
+        return 1
+    data = summary(policy, k=a.k, only=a.type)
+    for f in data["findings"][: a.top]:
+        print(f"{f['score']:.1f}  {f['reason']}")
+    if not data["findings"]:
+        print("No grant stands out from its peers.")
+    if a.json:
+        Path(a.json).write_text(json.dumps(data, indent=2) + "\n")
+    if a.html:
+        Path(a.html).write_text(render_html(data, a.source or Path(a.observed).name), encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="tether", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -141,6 +166,15 @@ def main(argv: list[str] | None = None) -> int:
     explore.add_argument("--observed", help="observed policy file to compare against the candidate")
     explore.add_argument("-o", "--output", required=True, help="new HTML file to write")
     explore.set_defaults(func=cmd_explore)
+    rv = sub.add_parser("review", help="rank grants that a type's most similar types rarely hold")
+    rv.add_argument("observed", help="system policy from secpolgenerate")
+    rv.add_argument("--type", help="only review this type")
+    rv.add_argument("--k", type=int, default=5, help="closest peers per type (default 5)")
+    rv.add_argument("--top", type=int, default=10, help="findings to print (default 10)")
+    rv.add_argument("--json", help="write all findings as JSON")
+    rv.add_argument("--html", help="write a self-contained review page")
+    rv.add_argument("--source", help="source label shown on the review page")
+    rv.set_defaults(func=cmd_review)
     a = p.parse_args(argv)
     return a.func(a)
 

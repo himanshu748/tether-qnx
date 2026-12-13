@@ -1,0 +1,599 @@
+{
+  "method": "Unsupervised peer comparison: each type's k most similar types by Jaccard similarity of ability sets; score = ability risk (1-3) x share of similarity-weighted peers that do not hold it. A ranking aid for reviewers, not a verdict.",
+  "k": 5,
+  "types_compared": 25,
+  "findings": [
+    {
+      "type": "pci_server_t",
+      "ability": "mem_peer",
+      "risk": 3,
+      "peers": [
+        "io_usb_t",
+        "io_sock_t",
+        "devb_t",
+        "slogger_t",
+        "devc_t"
+      ],
+      "peers_holding": [],
+      "score": 3.0,
+      "reason": "pci_server_t can map another process's memory (mem_peer); 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "qconn_t",
+      "ability": "xprocess_debug",
+      "risk": 3,
+      "peers": [
+        "io_usb_t",
+        "fsevmgr_t",
+        "pipe_t",
+        "slogger_t",
+        "dumper_t"
+      ],
+      "peers_holding": [],
+      "score": 3.0,
+      "reason": "qconn_t can debug other processes (xprocess_debug); 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "sshd_t",
+      "ability": "gain_priv",
+      "risk": 3,
+      "peers": [
+        "dhcpcd_t",
+        "user_root_t",
+        "fsevmgr_t",
+        "pipe_t",
+        "slogger_t"
+      ],
+      "peers_holding": [],
+      "score": 3.0,
+      "reason": "sshd_t can regain dropped privileges (gain_priv); 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "io_usb_t",
+      "ability": "xprocess_mem_read",
+      "risk": 3,
+      "peers": [
+        "slogger_t",
+        "qconn_t",
+        "pci_server_t",
+        "fsevmgr_t",
+        "pipe_t"
+      ],
+      "peers_holding": [
+        "qconn_t"
+      ],
+      "score": 2.392,
+      "reason": "io_usb_t can read another process's memory (xprocess_mem_read); 1 of its 5 closest peers hold it (qconn_t)"
+    },
+    {
+      "type": "pci_server_t",
+      "ability": "mem_phys",
+      "risk": 3,
+      "peers": [
+        "io_usb_t",
+        "io_sock_t",
+        "devb_t",
+        "slogger_t",
+        "devc_t"
+      ],
+      "peers_holding": [
+        "io_sock_t"
+      ],
+      "score": 2.361,
+      "reason": "pci_server_t can map physical memory (mem_phys); 1 of its 5 closest peers hold it (io_sock_t)"
+    },
+    {
+      "type": "io_sock_t",
+      "ability": "mem_phys",
+      "risk": 3,
+      "peers": [
+        "pci_server_t",
+        "devb_t",
+        "slogger_t",
+        "devc_t",
+        "dumper_t"
+      ],
+      "peers_holding": [
+        "pci_server_t"
+      ],
+      "score": 2.332,
+      "reason": "io_sock_t can map physical memory (mem_phys); 1 of its 5 closest peers hold it (pci_server_t)"
+    },
+    {
+      "type": "qconn_t",
+      "ability": "xprocess_mem_read",
+      "risk": 3,
+      "peers": [
+        "io_usb_t",
+        "fsevmgr_t",
+        "pipe_t",
+        "slogger_t",
+        "dumper_t"
+      ],
+      "peers_holding": [
+        "io_usb_t"
+      ],
+      "score": 2.325,
+      "reason": "qconn_t can read another process's memory (xprocess_mem_read); 1 of its 5 closest peers hold it (io_usb_t)"
+    },
+    {
+      "type": "dhcpcd_t",
+      "ability": "network/admin",
+      "risk": 2,
+      "peers": [
+        "sshd_t",
+        "user_root_t",
+        "console_t",
+        "telemetry_t",
+        "qconn_t"
+      ],
+      "peers_holding": [],
+      "score": 2.0,
+      "reason": "dhcpcd_t can administer network interfaces (network/admin); 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "dhcpcd_t",
+      "ability": "network/rawsocket",
+      "risk": 2,
+      "peers": [
+        "sshd_t",
+        "user_root_t",
+        "console_t",
+        "telemetry_t",
+        "qconn_t"
+      ],
+      "peers_holding": [],
+      "score": 2.0,
+      "reason": "dhcpcd_t can open raw network sockets (network/rawsocket); 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "io_sock_t",
+      "ability": "able_create",
+      "risk": 2,
+      "peers": [
+        "pci_server_t",
+        "devb_t",
+        "slogger_t",
+        "devc_t",
+        "dumper_t"
+      ],
+      "peers_holding": [],
+      "score": 2.0,
+      "reason": "io_sock_t can create custom abilities (able_create); 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "sshd_t",
+      "ability": "chroot",
+      "risk": 2,
+      "peers": [
+        "dhcpcd_t",
+        "user_root_t",
+        "fsevmgr_t",
+        "pipe_t",
+        "slogger_t"
+      ],
+      "peers_holding": [],
+      "score": 2.0,
+      "reason": "sshd_t can change its root directory (chroot); 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "user_root_t",
+      "ability": "xprocess_query",
+      "risk": 2,
+      "peers": [
+        "dhcpcd_t",
+        "sshd_t",
+        "devc_pty_t",
+        "random_t",
+        "slogger_t"
+      ],
+      "peers_holding": [
+        "slogger_t"
+      ],
+      "score": 1.674,
+      "reason": "user_root_t can query other processes (xprocess_query); 1 of its 5 closest peers hold it (slogger_t)"
+    },
+    {
+      "type": "slogger_t",
+      "ability": "xprocess_query",
+      "risk": 2,
+      "peers": [
+        "fsevmgr_t",
+        "pipe_t",
+        "dumper_t",
+        "io_usb_t",
+        "mqueue_t"
+      ],
+      "peers_holding": [
+        "io_usb_t"
+      ],
+      "score": 1.637,
+      "reason": "slogger_t can query other processes (xprocess_query); 1 of its 5 closest peers hold it (io_usb_t)"
+    },
+    {
+      "type": "io_usb_t",
+      "ability": "io",
+      "risk": 2,
+      "peers": [
+        "slogger_t",
+        "qconn_t",
+        "pci_server_t",
+        "fsevmgr_t",
+        "pipe_t"
+      ],
+      "peers_holding": [
+        "pci_server_t"
+      ],
+      "score": 1.606,
+      "reason": "io_usb_t can access I/O ports (io); 1 of its 5 closest peers hold it (pci_server_t)"
+    },
+    {
+      "type": "devb_t",
+      "ability": "interrupt",
+      "risk": 2,
+      "peers": [
+        "devc_pty_t",
+        "random_t",
+        "devc_t",
+        "dumper_t",
+        "pci_server_t"
+      ],
+      "peers_holding": [
+        "devc_t"
+      ],
+      "score": 1.581,
+      "reason": "devb_t can attach to hardware interrupts (interrupt); 1 of its 5 closest peers hold it (devc_t)"
+    },
+    {
+      "type": "devc_t",
+      "ability": "interrupt",
+      "risk": 2,
+      "peers": [
+        "devb_t",
+        "fsevmgr_t",
+        "mqueue_t",
+        "pipe_t",
+        "devc_pty_t"
+      ],
+      "peers_holding": [
+        "devb_t"
+      ],
+      "score": 1.537,
+      "reason": "devc_t can attach to hardware interrupts (interrupt); 1 of its 5 closest peers hold it (devb_t)"
+    },
+    {
+      "type": "devc_t",
+      "ability": "io",
+      "risk": 2,
+      "peers": [
+        "devb_t",
+        "fsevmgr_t",
+        "mqueue_t",
+        "pipe_t",
+        "devc_pty_t"
+      ],
+      "peers_holding": [
+        "devb_t"
+      ],
+      "score": 1.537,
+      "reason": "devc_t can access I/O ports (io); 1 of its 5 closest peers hold it (devb_t)"
+    },
+    {
+      "type": "slogger_t__run",
+      "ability": "xprocess_query",
+      "risk": 2,
+      "peers": [
+        "fsevmgr_t__run",
+        "pipe_t__run",
+        "io_sock_t__run",
+        "slogger_t",
+        "io_usb_t"
+      ],
+      "peers_holding": [
+        "slogger_t",
+        "io_usb_t"
+      ],
+      "score": 1.427,
+      "reason": "slogger_t__run can query other processes (xprocess_query); 2 of its 5 closest peers hold it (slogger_t, io_usb_t)"
+    },
+    {
+      "type": "dhcpcd_t",
+      "ability": "setuid",
+      "risk": 2,
+      "peers": [
+        "sshd_t",
+        "user_root_t",
+        "console_t",
+        "telemetry_t",
+        "qconn_t"
+      ],
+      "peers_holding": [
+        "user_root_t"
+      ],
+      "score": 1.415,
+      "reason": "dhcpcd_t can change its user ID (setuid); 1 of its 5 closest peers hold it (user_root_t)"
+    },
+    {
+      "type": "user_root_t",
+      "ability": "setgid",
+      "risk": 2,
+      "peers": [
+        "dhcpcd_t",
+        "sshd_t",
+        "devc_pty_t",
+        "random_t",
+        "slogger_t"
+      ],
+      "peers_holding": [
+        "devc_pty_t",
+        "random_t"
+      ],
+      "score": 1.297,
+      "reason": "user_root_t can change its group ID (setgid); 2 of its 5 closest peers hold it (devc_pty_t, random_t)"
+    },
+    {
+      "type": "devb_t",
+      "ability": "io",
+      "risk": 2,
+      "peers": [
+        "devc_pty_t",
+        "random_t",
+        "devc_t",
+        "dumper_t",
+        "pci_server_t"
+      ],
+      "peers_holding": [
+        "devc_t",
+        "pci_server_t"
+      ],
+      "score": 1.245,
+      "reason": "devb_t can access I/O ports (io); 2 of its 5 closest peers hold it (devc_t, pci_server_t)"
+    },
+    {
+      "type": "io_sock_t",
+      "ability": "interrupt",
+      "risk": 2,
+      "peers": [
+        "pci_server_t",
+        "devb_t",
+        "slogger_t",
+        "devc_t",
+        "dumper_t"
+      ],
+      "peers_holding": [
+        "devb_t",
+        "devc_t"
+      ],
+      "score": 1.211,
+      "reason": "io_sock_t can attach to hardware interrupts (interrupt); 2 of its 5 closest peers hold it (devb_t, devc_t)"
+    },
+    {
+      "type": "io_sock_t",
+      "ability": "xprocess_query",
+      "risk": 2,
+      "peers": [
+        "pci_server_t",
+        "devb_t",
+        "slogger_t",
+        "devc_t",
+        "dumper_t"
+      ],
+      "peers_holding": [
+        "pci_server_t",
+        "slogger_t"
+      ],
+      "score": 1.158,
+      "reason": "io_sock_t can query other processes (xprocess_query); 2 of its 5 closest peers hold it (pci_server_t, slogger_t)"
+    },
+    {
+      "type": "io_usb_t",
+      "ability": "xprocess_query",
+      "risk": 2,
+      "peers": [
+        "slogger_t",
+        "qconn_t",
+        "pci_server_t",
+        "fsevmgr_t",
+        "pipe_t"
+      ],
+      "peers_holding": [
+        "slogger_t",
+        "pci_server_t"
+      ],
+      "score": 1.156,
+      "reason": "io_usb_t can query other processes (xprocess_query); 2 of its 5 closest peers hold it (slogger_t, pci_server_t)"
+    },
+    {
+      "type": "random_t",
+      "ability": "setgid",
+      "risk": 2,
+      "peers": [
+        "devc_pty_t",
+        "devb_t",
+        "dumper_t",
+        "fsevmgr_t",
+        "pipe_t"
+      ],
+      "peers_holding": [
+        "devc_pty_t",
+        "devb_t"
+      ],
+      "score": 1.128,
+      "reason": "random_t can change its group ID (setgid); 2 of its 5 closest peers hold it (devc_pty_t, devb_t)"
+    },
+    {
+      "type": "random_t",
+      "ability": "setuid",
+      "risk": 2,
+      "peers": [
+        "devc_pty_t",
+        "devb_t",
+        "dumper_t",
+        "fsevmgr_t",
+        "pipe_t"
+      ],
+      "peers_holding": [
+        "devc_pty_t",
+        "devb_t"
+      ],
+      "score": 1.128,
+      "reason": "random_t can change its user ID (setuid); 2 of its 5 closest peers hold it (devc_pty_t, devb_t)"
+    },
+    {
+      "type": "devb_t",
+      "ability": "setgid",
+      "risk": 2,
+      "peers": [
+        "devc_pty_t",
+        "random_t",
+        "devc_t",
+        "dumper_t",
+        "pci_server_t"
+      ],
+      "peers_holding": [
+        "devc_pty_t",
+        "random_t"
+      ],
+      "score": 1.093,
+      "reason": "devb_t can change its group ID (setgid); 2 of its 5 closest peers hold it (devc_pty_t, random_t)"
+    },
+    {
+      "type": "devb_t",
+      "ability": "setuid",
+      "risk": 2,
+      "peers": [
+        "devc_pty_t",
+        "random_t",
+        "devc_t",
+        "dumper_t",
+        "pci_server_t"
+      ],
+      "peers_holding": [
+        "devc_pty_t",
+        "random_t"
+      ],
+      "score": 1.093,
+      "reason": "devb_t can change its user ID (setuid); 2 of its 5 closest peers hold it (devc_pty_t, random_t)"
+    },
+    {
+      "type": "console_t",
+      "ability": "pgrp",
+      "risk": 1,
+      "peers": [
+        "telemetry_t",
+        "devb_t__run",
+        "fsevmgr_t",
+        "mqueue_t",
+        "pipe_t"
+      ],
+      "peers_holding": [],
+      "score": 1.0,
+      "reason": "console_t holds pgrp; 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "dumper_t",
+      "ability": "dumper",
+      "risk": 1,
+      "peers": [
+        "fsevmgr_t",
+        "pipe_t",
+        "slogger_t",
+        "random_t",
+        "mqueue_t"
+      ],
+      "peers_holding": [],
+      "score": 1.0,
+      "reason": "dumper_t holds dumper; 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "io_sock_t",
+      "ability": "getid",
+      "risk": 1,
+      "peers": [
+        "pci_server_t",
+        "devb_t",
+        "slogger_t",
+        "devc_t",
+        "dumper_t"
+      ],
+      "peers_holding": [],
+      "score": 1.0,
+      "reason": "io_sock_t holds getid; 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "io_sock_t",
+      "ability": "rlimit",
+      "risk": 1,
+      "peers": [
+        "pci_server_t",
+        "devb_t",
+        "slogger_t",
+        "devc_t",
+        "dumper_t"
+      ],
+      "peers_holding": [],
+      "score": 1.0,
+      "reason": "io_sock_t holds rlimit; 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "io_sock_t__run",
+      "ability": "getid",
+      "risk": 1,
+      "peers": [
+        "fsevmgr_t__run",
+        "pipe_t__run",
+        "slogger_t__run",
+        "telemetry_t",
+        "fsevmgr_t"
+      ],
+      "peers_holding": [],
+      "score": 1.0,
+      "reason": "io_sock_t__run holds getid; 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "mqueue_t",
+      "ability": "confset",
+      "risk": 1,
+      "peers": [
+        "fsevmgr_t",
+        "pipe_t",
+        "slogger_t",
+        "devc_t",
+        "dumper_t"
+      ],
+      "peers_holding": [],
+      "score": 1.0,
+      "reason": "mqueue_t holds confset; 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "qconn_t",
+      "ability": "network/jailroot",
+      "risk": 1,
+      "peers": [
+        "io_usb_t",
+        "fsevmgr_t",
+        "pipe_t",
+        "slogger_t",
+        "dumper_t"
+      ],
+      "peers_holding": [],
+      "score": 1.0,
+      "reason": "qconn_t holds network/jailroot; 0 of its 5 closest peers hold it"
+    },
+    {
+      "type": "random_t",
+      "ability": "srandom",
+      "risk": 1,
+      "peers": [
+        "devc_pty_t",
+        "devb_t",
+        "dumper_t",
+        "fsevmgr_t",
+        "pipe_t"
+      ],
+      "peers_holding": [],
+      "score": 1.0,
+      "reason": "random_t holds srandom; 0 of its 5 closest peers hold it"
+    }
+  ]
+}

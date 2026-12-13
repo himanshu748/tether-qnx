@@ -46,9 +46,34 @@ The archived report was produced by the code at commit [`5312b72`](https://githu
 | Technological Implementation | [Observed and enforced workload logs](https://tether-qnx.vercel.app/report.html#baseline) from one QNX 8.0 run in QEMU. |
 | Design | [Generated policy](https://tether-qnx.vercel.app/report.html#policy) in the report that accompanies the workload and denial. The offline graph is not an effective-permissions audit. |
 | Potential Impact | [Withheld abilities](https://tether-qnx.vercel.app/report.html#withheld) illustrate a narrower starting policy for an embedded service, not field adoption or real-time performance. |
-| Innovation & AI Creativity | [Recorded denial](https://tether-qnx.vercel.app/report.html#denials) pairs an enforced rerun with a separate resource-manager check. No AI is claimed. |
+| Innovation & AI Creativity | [Peer review](https://tether-qnx.vercel.app/review.html) learns, from the QNX-generated policy itself, which grants similar services rarely hold and ranks them for review with plain reasons ([how it works](#peer-review-which-grants-to-check-first)). The [recorded denial](https://tether-qnx.vercel.app/report.html#denials) pairs an enforced rerun with a separate resource-manager check. |
 
 For the browser walkthrough offline, open `web/index.html` from a checkout and choose **See evidence by judging criterion**.
+
+## Peer review: which grants to check first
+
+`secpolgenerate` grants every ability a service exercised, so a generated policy is only as tight as the workload that produced it, and someone still has to read it. `tether review` ranks the grants a reviewer should look at first. It learns from the policy itself, with no labels, no cloud and no API key:
+
+1. Each QNX security type becomes the set of abilities it holds.
+2. Its peers are the k types most like it (Jaccard similarity, k = 5), so drivers are compared with drivers and daemons with daemons.
+3. Score = ability risk (1 to 3) × the share of similarity-weighted peers that do **not** hold it. Every finding comes with a plain reason.
+
+On the system policy that `secpolgenerate` wrote on the 2026-12-08 QNX OS 8.0.0 guest ([`evidence/2026-12-08/observed.secpol`](evidence/2026-12-08/observed.secpol)), it compared 25 types and put these first ([full list](evidence/2026-12-08/review.json), [review page](https://tether-qnx.vercel.app/review.html)):
+
+| Score | Type | Grant | Why |
+|---|---|---|---|
+| 3.0 | `pci_server_t` | `mem_peer` | maps another process's memory; 0 of its 5 closest peers do |
+| 3.0 | `qconn_t` | `xprocess_debug` | debugs other processes; 0 of 5 peers do |
+| 3.0 | `sshd_t` | `gain_priv` | regains dropped privileges; 0 of 5 peers do |
+| 2.4 | `io_usb_t` | `xprocess_mem_read` | reads another process's memory; 1 of 5 peers does |
+
+The demo service `telemetry_t`, after Tether narrowed it, has no finding: its three grants are ones its peers hold too.
+
+```sh
+python3 -m tether.cli review evidence/2026-12-08/observed.secpol --html review.html
+```
+
+This is a ranking aid for a human reviewer, not a verdict: an unusual grant can be exactly what a service needs (a PCI server mapping physical memory, for example). It reads the parsed policy only and does not resolve effective permissions. It is a small unsupervised learning step, not a large model, and it runs offline on the host.
 
 ## Try the policy diff offline
 
@@ -180,7 +205,7 @@ Review the generated policy before adopting it: a workload only covers what it e
 
 ## AI assistance
 
-AI coding tools assisted development: Devin (Cognition) sessions wrote many of the pull requests (`devin/*` branches and Devin co-author lines in the history), and OpenAI Codex assisted with report clarity and workload verification. All changes were reviewed and merged by the author. Tether does not use AI at runtime.
+AI coding tools assisted development: Devin (Cognition) sessions wrote many of the pull requests (`devin/*` branches and Devin co-author lines in the history), and OpenAI Codex assisted with report clarity and workload verification. All changes were reviewed and merged by the author. At runtime, `tether review` uses unsupervised nearest-neighbour comparison of the policy's types; no language model or network service is involved.
 
 ## License
 

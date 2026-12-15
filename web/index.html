@@ -289,11 +289,34 @@ Denied:      /dev/tether-check: Operation not permitted</div>
       <p>Direct links to source code, raw 2026-12-08 evidence, and interactive artifacts for all four judging criteria.</p>
     </div>
 
+    <div id="judge-evidence">
+      <p style="color:var(--muted);margin:0 0 16px;font-size:15px;max-width:740px">Backed by both the pinned archived QNX 8.0 run and the fresh 2026-12-08 <code>tether run</code> capture in QEMU. The browser replay reads saved evidence; it does not boot QNX or run a new check. <a href="https://qnx.devpost.com/rules">Official criteria</a></p>
     <div class="grid2-eq">
-      <div class="panel"><h3><span>Technological Implementation</span><span class="pill">Native Secpol</span></h3><p>Drives QNX OS 8.0's own <code>secpolgenerate</code>, <code>secpolcompile</code>, and <code>--secpol=secure</code> boot verification end-to-end with 75/75 passing host tests.</p></div>
-      <div class="panel"><h3><span>Design &amp; Usability</span><span class="pill">Zero Friction</span></h3><p>Single CLI command (<code>tether run</code>) + self-contained HTML artifacts (<code>review.html</code>, <code>policy-replay.html</code>, <code>report.html</code>) organized in clear sections.</p></div>
-      <div class="panel"><h3><span>Potential Impact</span><span class="pill">Least Privilege</span></h3><p>Removes the biggest barrier to adopting QNX security policies in production embedded &amp; automotive teams: proving enforcement won't break workloads.</p></div>
-      <div class="panel"><h3><span>Innovation &amp; AI Creativity</span><span class="pill">Offline ML</span></h3><p>Deterministic, offline Jaccard peer-neighborhood scoring surfaces high-risk capability outliers across 25 security types with zero cloud dependencies.</p></div>
+      <article class="panel">
+        <h3>Technological Implementation</h3>
+        <p>The same telemetry workload exited 0 on the observed and secure boots in both the archived capture and the 2026-12-08 <code>tether run</code>. Five normal output lines appear in both logs, and the secure run refused the separate resource-manager check.</p>
+        <p><a href="report.html#workload-logs">Compare the original workload logs</a> · <a href="https://github.com/himanshu748/tether-qnx/tree/main/evidence/2026-12-08">2026-12-08 raw QNX evidence</a> · <a href="https://github.com/himanshu748/tether-qnx/blob/5312b72811a5682c724f868c0f8ee7e37e672067/README.md#use">QNX build instructions</a></p>
+        <p><strong>Limit:</strong> Emulated x86-64 QEMU target (software emulation on the 2026-12-08 run) and one telemetry workload.</p>
+      </article>
+      <article class="panel">
+        <h3>Design</h3>
+        <p>Follow the recorded denial from the application log to the candidate policy graph, then inspect the generated policy in the original report and the peer-review explanations.</p>
+        <p><a href="policy-replay.html#recorded-title">Open the no-login replay</a> · <a href="report.html#policy">Read the generated policy</a> · <a href="review.html#findings">Inspect review findings</a></p>
+        <p><strong>Limit:</strong> The graph is a review aid, not an effective-permissions audit.</p>
+      </article>
+      <article class="panel">
+        <h3>Potential Impact</h3>
+        <p>A QNX telemetry service can keep its normal observed behavior under a narrower policy. That gives embedded teams a reviewable, diffable starting point instead of granting broad abilities to a service running as root.</p>
+        <p><a href="report.html#grants">Inspect the granted abilities</a> · <a href="report.html#withheld">See what was withheld</a></p>
+        <p><strong>Limit:</strong> No field adoption, real-time latency measurements, or safety certification is claimed.</p>
+      </article>
+      <article class="panel">
+        <h3>Innovation &amp; AI Creativity</h3>
+        <p>Peer review learns from the QNX-generated policy which grants similar services rarely hold, and ranks them for a reviewer with a plain reason each. On the 2026-12-08 guest's policy (25 types), <code>pci_server_t</code> (<code>mem_peer</code>), <code>qconn_t</code> (<code>xprocess_debug</code>), and <code>sshd_t</code> (<code>gain_priv</code>) rank first while narrowed <code>telemetry_t</code> has 0 findings.</p>
+        <p><a href="review.html#findings">Open the peer review</a> · <a href="report.html#denials">Inspect the denied check</a></p>
+        <p><strong>Limit:</strong> A ranking aid from unsupervised nearest-neighbour comparison, not a verdict; it does not resolve effective permissions.</p>
+      </article>
+    </div>
     </div>
 
     <div class="pager">
